@@ -1,7 +1,7 @@
 /* 오늘의 근력 — 오프라인용 서비스 워커
    캐시를 먼저 보여주고 뒤에서 네트워크로 새로 받아 둡니다(stale-while-revalidate).
    앱을 고쳐 배포하면 아래 버전 숫자를 올리세요. */
-const C = 'oneul-v2';
+const C = 'oneul-v3';
 
 self.addEventListener('install', () => self.skipWaiting());
 

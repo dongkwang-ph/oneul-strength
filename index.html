@@ -84,6 +84,8 @@ h1:focus,h2:focus{outline:none}
 .tempo{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:6px}
 .tempo #tlab{font-size:clamp(18px,5vw,24px);font-weight:700}
 .tempo .legend-t{font-size:13px;color:var(--sub);white-space:nowrap}
+.tbar{height:6px;background:var(--chip);border-radius:3px;margin-top:6px;overflow:hidden}
+.tbar i{display:block;height:100%;width:0;background:var(--acc)}
 .tempo.short #tlab{font-size:clamp(24px,7vw,32px);letter-spacing:.02em;color:var(--acc)}
 .dots{display:flex;gap:8px}
 .dots i{width:18px;height:18px;border-radius:50%;border:2px solid var(--ink);opacity:.35}
@@ -116,6 +118,15 @@ details.sug{padding:10px 12px}details.sug summary{cursor:pointer;font-weight:700
 .rest .next{font-size:18px;font-weight:700;margin-top:2px}
 .rest.ending #rring{stroke:#ffb59a}
 .rest ul{text-align:left;margin:8px auto 4px;padding-left:20px;max-width:320px;font-size:15px}
+.rest ul.wl{list-style:none;padding:0;max-width:380px}
+.wl li{display:flex;gap:8px;align-items:center;margin:6px 0}
+.wl .wck{flex:none;width:40px;height:40px;border-radius:50%;border:2px solid rgba(255,255,255,.45);background:transparent;color:transparent;font-size:18px;font-weight:700;cursor:pointer}
+.wl .wck[aria-pressed=true]{background:#fff;color:#0d4f47;border-color:#fff}
+.wl .wgo{flex:1;display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:rgba(255,255,255,.12);color:var(--rest-ink);font-size:15px;cursor:pointer;text-align:left}
+.wl .wgo span{opacity:.8;font-size:13px;white-space:nowrap}
+.wl li.on .wgo b{text-decoration:line-through;opacity:.65}
+.rest.wdone h3{font-weight:700;opacity:1}
+.rest.wdone .btn.go{box-shadow:0 0 0 4px rgba(255,255,255,.35)}
 .worktimer{font-size:clamp(60px,18vw,92px);font-weight:700;text-align:center;font-variant-numeric:tabular-nums;line-height:1;margin:8px 0}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
 nav.tabs button{flex:1;max-width:200px;min-height:60px;border:0;background:transparent;font-size:14px;cursor:pointer;color:var(--sub)}
@@ -163,7 +174,7 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:13p
 /* ---------- 저장 ---------- */
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const K={S:'swa1.settings',H:'swa1.history',L:'swa1.last',X:'swa1.sess'};
-const DEF={theme:'auto',goal:'hyper',weekly:3,minutes:30,eq:{mat:true,bench:false,incline:false,bar:false,dip:false,db:true,kb:false,band:false,box:false,trx:false},custom:[],db:[2,4,6,8,10,12,14,16,18,20],kb:[8,12,16],sound:true,vibe:true};
+const DEF={theme:'auto',goal:'hyper',weekly:3,minutes:30,eq:{mat:true,bench:false,incline:false,bar:false,dip:false,db:true,kb:false,band:false,box:false,trx:false},custom:[],db:[2,4,6,8,10,12,14,16,18,20],kb:[8,12,16],sound:true,vibe:true,mute:false,tempoSnd:false,voice:false,silentOK:false,vol:'mid'};
 let S,H,L;
 const saveS=()=>store.set(K.S,S),saveH=()=>store.set(K.H,H),saveL=()=>store.set(K.L,L);
 
@@ -188,7 +199,8 @@ function cleanS(o){o=o&&typeof o==='object'?o:{};const r=Object.assign({},DEF);
   r.goal=own(GOALS,o.goal)?o.goal:DEF.goal;r.weekly=[3,4].includes(o.weekly)?o.weekly:DEF.weekly;r.minutes=[10,20,30,40].includes(o.minutes)?o.minutes:DEF.minutes;
   r.eq={};for(const[k]of EQ)r.eq[k]=o.eq&&typeof o.eq==='object'&&own(o.eq,k)?!!o.eq[k]:DEF.eq[k];
   for(const k of['db','kb'])r[k]=Array.isArray(o[k])?[...new Set(o[k].map(Number).filter(x=>x>0&&x<200))].sort((a,b)=>a-b):DEF[k].slice();
-  r.custom=(Array.isArray(o.custom)?o.custom:[]).map(x=>String(x).trim().slice(0,20)).filter(Boolean).slice(0,12);if(!r.eq.bench)r.eq.incline=false;r.theme=['auto','light','dark'].includes(o.theme)?o.theme:'auto';r.sound=o.sound!==false;r.vibe=o.vibe!==false;return r}
+  r.custom=(Array.isArray(o.custom)?o.custom:[]).map(x=>String(x).trim().slice(0,20)).filter(Boolean).slice(0,12);if(!r.eq.bench)r.eq.incline=false;r.theme=['auto','light','dark'].includes(o.theme)?o.theme:'auto';r.sound=o.sound!==false;r.vibe=o.vibe!==false;
+  r.mute=o.mute===true;r.tempoSnd=o.tempoSnd===true;r.voice=o.voice===true;r.silentOK=o.silentOK===true;r.vol=['lo','mid','hi'].includes(o.vol)?o.vol:'mid';return r}
 function cleanH(a){return(Array.isArray(a)?a:[]).filter(h=>h&&typeof h==='object'&&Array.isArray(h.items)&&!isNaN(new Date(h.date))).map(h=>({
   date:new Date(h.date).toISOString(),split:own(SPLIT,h.split)?h.split:'full',minutes:num(h.minutes,30,1,600),dur:num(h.dur,0,0,86400),vol:num(h.vol,0,0,1e7),sets:num(h.sets,0,0,999),
   items:h.items.filter(x=>x&&own(EX,x.id)).map(x=>({id:x.id,name:String(x.name||EX[x.id].name),load:own(LOADNAME,x.load)?x.load:null,w:x.w==null?null:num(x.w,null,0,500),
@@ -333,7 +345,43 @@ function applyTheme(){const r=document.documentElement;if(S.theme==='auto')delet
   const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(r).getPropertyValue('--bg').trim()||'#f3f4f1'}
 applyTheme();matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',applyTheme);
 const HERO={upper:'pushup',lower:'goblet',full:'swing'};
-const WARM={upper:['팔 크게 돌리기 30초','고양이-소 자세 10회','프론 Y 레이즈 8회','무릎 대고 푸시업 8회'],lower:['힙 힌지 연습 10회','맨몸 스쿼트 10회','뒤로 런지 좌우 5회','발목 돌리기 각 10회'],full:['팔 크게 돌리기 30초','힙 힌지 연습 10회','맨몸 스쿼트 10회','무릎 대고 푸시업 8회']};
+/* ---------- 워밍업 ---------- */
+/* 워밍업 전용 그림(본 운동 목록에는 안 나옴). 좌표계·형식은 EXL과 같고, c·d 자세로 원 동작을 그림 */
+const HIPS={el:[70,54],ha:[78,70]};
+const WUX={
+wu_arm:{id:'wu_arm',name:'팔 크게 돌리기',warm:1,feet:1,fr:-1,props:{floor:1},mus:[DEL],
+  a:st({el:[80,56],ha:[80,76]}),b:{el:[99,40],ha:[118,44]},c:{el:[80,16],ha:[80,-4]},d:{el:[61,40],ha:[42,44]},
+  seq:[['a','b',.45,'앞으로'],['b','c',.45,'위로'],['c','d',.45,'뒤로'],['d','a',.45,'아래로']]},
+wu_catcow:{id:'wu_catcow',name:'고양이-소 자세',warm:1,fr:1,props:{floor:1,mat:1},mus:[['sh','hi',.5,12,3,-1,4]],
+  a:{he:[36,80],sh:[50,98],el:[50,110],ha:[50,123],hi:[100,98],kn:[100,123],fo:[124,123]},b:{he:[40,104],sh:[50,92],el:[50,107],hi:[100,92]},
+  seq:[['a','b',2,'등 둥글게 말기 · 내쉬기'],['b','a',2,'등 내리고 고개 들기 · 들이쉬기']]},
+wu_kpush:{id:'wu_kpush',name:'무릎 대고 푸시업',warm:1,fr:1,props:{floor:1,mat:1},mus:[PEC,TRI],
+  a:{he:[32,74],sh:[45,82],el:[45,102],ha:[45,122],hi:[92,100],kn:[110,122],fo:[132,114]},b:{he:[33,100],sh:[47,107],el:[64,112],hi:[93,112]},
+  seq:[['a','b',2,'가슴 내리기'],['b','b',.5,'멈춤'],['b','a',1,'밀어 올리기'],['a','a',.5,'준비']]},
+wu_hinge:{id:'wu_hinge',name:'힙 힌지 연습',warm:1,feet:1,fr:-1,props:{floor:1},mus:[HAM,GLU],
+  a:st(HIPS),b:{he:[110,52],sh:[98,58],hi:[66,76],kn:[84,99],fo:[80,123],el:[80,70],ha:[68,78]},
+  seq:[['a','b',2,'엉덩이 뒤로 밀기'],['b','b',.6,'허벅지 뒤 당김 느끼기'],['b','a',1.5,'엉덩이 밀며 일어서기'],['a','a',.5,'준비']]},
+wu_ankle:{id:'wu_ankle',name:'발목 돌리기',warm:1,fr:-1,props:{floor:1},mus:[['kn','fo',.35,5,3,-1,2]],
+  a:st(Object.assign({kn2:[81,98],fo2:[80,123],kn:[95,92],fo:[100,110],toe:[108,107]},HIPS)),b:{toe:[112,111]},c:{toe:[108,115]},d:{toe:[104,111]},
+  seq:[['a','b',.35,'발끝으로 원 그리기'],['b','c',.35,'발끝으로 원 그리기'],['c','d',.35,'발끝으로 원 그리기'],['d','a',.35,'발끝으로 원 그리기']]},
+wu_hop:{id:'wu_hop',name:'제자리 가벼운 홉',warm:1,fr:-1,props:{floor:1},mus:[CAL],
+  a:{he:[81,24],sh:[80,38],el:[86,56],ha:[92,68],hi:[80,74],kn:[85,99],fo:[80,121],toe:[88,123]},
+  b:{he:[81,12],sh:[80,26],el:[86,44],ha:[92,56],hi:[80,62],kn:[83,87],fo:[81,110],toe:[87,114]},
+  seq:[['a','b',.2,'톡'],['b','a',.22,'부드럽게 착지'],['a','a',.1,'톡']]}};
+/* 워밍업 항목: 이름·양·그림·방법·주의 */
+const WU={
+arm_circle:{n:'팔 크게 돌리기',d:'30초',fig:'wu_arm',steps:['발은 골반 너비로 서고 배에 살짝 힘 주기','팔을 쭉 편 채 앞 → 위 → 뒤 → 아래로 크게 원 그리기','15초는 앞으로, 15초는 뒤로 돌리기'],tip:'어깨가 걸리거나 아프면 원을 작게 그리세요.'},
+cat_cow:{n:'고양이-소 자세',d:'10회',fig:'wu_catcow',steps:['손은 어깨 아래, 무릎은 골반 아래에 두고 네발 자세','숨을 내쉬며 등을 천장 쪽으로 둥글게 말고 고개 숙이기 (고양이)','숨을 들이쉬며 배를 바닥 쪽으로 내리고 가슴·고개 들기 (소)'],tip:'허리를 억지로 꺾지 말고 편한 범위에서 천천히 하세요.'},
+prone_y:{n:'프론 Y 레이즈',d:'8회',fig:'prone_y',steps:['매트에 엎드려 팔을 머리 위로 Y자로 뻗기, 엄지는 천장 방향','어깨를 귀에서 멀리 내리며 팔을 바닥에서 살짝 띄우기','1초 멈췄다가 천천히 내리기'],tip:'허리로 상체를 들지 말고 등 위쪽 힘으로만 드세요.'},
+knee_pushup:{n:'무릎 대고 푸시업',d:'8회',fig:'wu_kpush',steps:['무릎을 바닥에 대고 손은 어깨보다 살짝 넓게','머리부터 무릎까지 일직선으로 배에 힘','가슴을 바닥 가까이 내렸다가 손바닥으로 밀어 올리기'],tip:'엉덩이가 들리거나 허리가 처지지 않게 하세요.'},
+hinge:{n:'힙 힌지 연습',d:'10회',fig:'wu_hinge',steps:['발은 골반 너비, 손은 골반 위에','무릎은 살짝만 굽히고 엉덩이를 뒤로 밀며 상체 숙이기','허벅지 뒤가 당기면 엉덩이를 앞으로 밀며 일어서기'],tip:'등은 평평하게. 허리가 둥글게 말리면 범위를 줄이세요.'},
+squat_bw:{n:'맨몸 스쿼트',d:'10회',fig:'squat_bw',steps:['발은 어깨너비, 발끝은 살짝 바깥','엉덩이를 뒤로 빼며 편한 깊이까지 앉기','발바닥 전체로 밀어 일어서기'],tip:'무릎이 안쪽으로 모이지 않게, 처음 몇 번은 얕게 시작하세요.'},
+lunge:{n:'뒤로 런지',d:'좌우 5회',fig:'lunge',steps:['발을 모으고 서서 배에 힘','한 발을 뒤로 크게 내딛으며 뒷무릎을 바닥 쪽으로','앞발 뒤꿈치로 밀어 제자리로, 다리 바꿔 반복'],tip:'균형이 어려우면 의자나 벽을 잡고 하세요.'},
+ankle:{n:'발목 돌리기',d:'각 10회',fig:'wu_ankle',steps:['벽이나 의자를 잡고 한 발로 서기','든 발의 발끝으로 크게 원 그리기','안쪽·바깥쪽 각 10회, 반대 발도 똑같이'],tip:'발목이 아프면 원을 작게 그리세요.'},
+hop:{n:'제자리 가벼운 홉',d:'2×10',fig:'wu_hop',steps:['발은 골반 너비, 무릎은 살짝 굽혀 부드럽게','발 앞쪽으로 바닥을 튕기듯 가볍게 제자리 점프','10회 하고 잠깐 쉬었다가 한 번 더'],tip:'조용히 착지하고, 뒤꿈치가 쿵 닿지 않게 하세요.'},
+half_jump:{n:'반 스쿼트 점프',d:'3회',fig:'jump_squat',steps:['발은 어깨너비, 팔을 뒤로 빼며 반만 앉기','팔을 휘두르며 가볍게 점프','무릎을 굽혀 부드럽게 착지하고 자세 다시 잡기'],tip:'최대 높이가 아니라 몸을 깨우는 정도로만 뛰세요.'}};
+const WARM={upper:['arm_circle','cat_cow','prone_y','knee_pushup'],lower:['hinge','squat_bw','lunge','ankle'],full:['arm_circle','hinge','squat_bw','knee_pushup']};
+const warmList=(split,items)=>WARM[split].concat(items.some(x=>EX[x.id].cats.includes('plyo'))?['hop','half_jump']:[]);
 
 /* ---------- 그림 엔진 ---------- */
 const NS='http://www.w3.org/2000/svg';
@@ -347,14 +395,19 @@ function cueOf(ex,f,t,r,d,l){
   if(ex.ballistic)return l.split(' · ')[0];
   if(r==='ecc'){const w=ECC_W[ex.id]||'내리기';return d>=2?`${w} ${d}초`:w}
   if(r==='con')return CON_W[ex.id]||(ex.cats.includes('pull')?'PULL':'PUSH');
-  if(f==='a'&&t==='a')return null;/* 반복 사이 짧은 준비 구간은 글자를 바꾸지 않음 */
+  if(f==='a'&&t==='a'&&d<1)return null;/* 반복 사이 1초 미만 준비 구간은 글자를 바꾸지 않음 */
   return'HOLD'}
+/* 템포 소리 종류: 내리기 low, 올리기 high, 멈춤 hold, 반복 사이·버티기 운동은 소리 없음 */
+function kindOf(ex,f,t,r,d){if(ex.mode==='time'||ex.warm)return null;if(r==='ecc')return'low';if(r==='con')return'high';
+  if(f==='a'&&t==='a'&&d<1)return null;if(ex.ballistic)return f===t?'hold':f==='a'?'high':'low';return f===t?'hold':null}
 function buildSeq(ex,G,short){return ex.seq.map(([f,t,r,l])=>{const d=typeof r==='number'?r:G.tempo[r];let lab;
   if(short)lab=cueOf(ex,f,t,r,d,l);else{lab=l.replace('{s}',String(d));if(G.fast&&r==='con'&&!ex.ballistic)lab=l.replace(/ · \{s\}초/,'')+' · 빠르게'}
-  return[f,t,d,lab]}).filter(q=>q[2]>0)}
+  return[f,t,d,lab,kindOf(ex,f,t,r,d)]}).filter(q=>q[2]>0)}
 function makeFig(svg,ex,load){
   const G=GOALS[S.goal],seq=buildSeq(ex,G,svg.dataset.cue==='short'),tot=seq.reduce((a,q)=>a+q[2],0);
-  const A=ex.a,B=Object.assign({},ex.a,ex.b),P=ex.props||{};
+  /* 자세는 a·b 두 장이 기본, 원을 그리는 동작은 c·d까지 */
+  const A=ex.a,B=Object.assign({},ex.a,ex.b),P=ex.props||{},PO={a:A,b:B};
+  if(ex.c)PO.c=Object.assign({},ex.a,ex.c);if(ex.d)PO.d=Object.assign({},ex.a,ex.d);
   svg.setAttribute('viewBox','0 -8 160 148');svg.setAttribute('role','img');svg.setAttribute('aria-label',ex.name+' 동작 그림');
   const LS='stroke:var(--ink);stroke-width:5;stroke-linecap:round';
   if(P.floor){if(P.mat&&S.eq.mat)mk('rect',{x:12,y:124,width:136,height:5,rx:2.5,style:'fill:var(--mus);opacity:.22'},svg);mk('line',{x1:8,y1:125.5,x2:152,y2:125.5,style:'stroke:var(--sub);stroke-width:1.2;opacity:.6'},svg)}
@@ -379,12 +432,14 @@ function makeFig(svg,ex,load){
     else{mk('rect',{x:-7,y:-1.3,width:14,height:2.6,rx:1,style:'fill:var(--ink)'},g);mk('rect',{x:-9,y:-4.5,width:4,height:9,rx:1.2,style:'fill:var(--ink)'},g);mk('rect',{x:5,y:-4.5,width:4,height:9,rx:1.2,style:'fill:var(--ink)'},g)}}
   const FRONT=[[0,4.5],[.18,8],[.4,6.5],[.7,4],[1,4.5]],BACK=[[1,-5.5],[.75,-4.5],[.4,-5],[.15,-6],[0,-5.5]];
   const setL=(Ln,p,q)=>{Ln.setAttribute('x1',p[q[0]][0]);Ln.setAttribute('y1',p[q[0]][1]);Ln.setAttribute('x2',p[q[1]][0]);Ln.setAttribute('y2',p[q[1]][1])};
-  const lab=svg.dataset.lab?document.getElementById(svg.dataset.lab):null,bar=svg.dataset.bar?document.getElementById(svg.dataset.bar):null;let last='';
+  const lab=svg.dataset.lab?document.getElementById(svg.dataset.lab):null,bar=svg.dataset.bar?document.getElementById(svg.dataset.bar):null;let last='',lastI=-1;
+  const tick=svg.dataset.tick==='1';
   function draw(t){
     let r=t%tot,i=0;while(i<seq.length-1&&r>seq[i][2]){r-=seq[i][2];i++}
     const q=seq[i],f=Math.min(1,r/q[2]);let k=(1-Math.cos(Math.PI*f))/2;if(reduce)k=f<.5?0:1;
-    const e0=q[0]==='a'?0:1,e1=q[1]==='a'?0:1,e=e0+(e1-e0)*k,p={};
-    for(const j in A)p[j]=[A[j][0]+(B[j][0]-A[j][0])*e,A[j][1]+(B[j][1]-A[j][1])*e];
+    if(i!==lastI){if(tick&&lastI!==-1&&q[4])cue(q[4],'tempo');lastI=i}
+    const e0=q[0]==='a'?0:1,e1=q[1]==='a'?0:1,e=e0+(e1-e0)*k,p={},P0=PO[q[0]],P1=PO[q[1]];
+    for(const j in A)p[j]=[P0[j][0]+(P1[j][0]-P0[j][0])*k,P0[j][1]+(P1[j][1]-P0[j][1])*k];
     if(o.strap){o.strap.setAttribute('x1',p.ha[0]);o.strap.setAttribute('y1',p.ha[1]);o.strap.setAttribute('x2',P.anchor[0]);o.strap.setAttribute('y2',P.anchor[1])}
     o.leg2.forEach(([l,Ln])=>setL(Ln,p,l));o.arm2.forEach(([l,Ln])=>setL(Ln,p,l));o.leg.forEach(([l,Ln])=>setL(Ln,p,l));o.arm.forEach(([l,Ln])=>setL(Ln,p,l));
     if(o.toe){const T=p.toe||[p.fo[0]+8,Math.min(p.fo[1],123.5)];o.toe.setAttribute('x1',p.fo[0]);o.toe.setAttribute('y1',p.fo[1]);o.toe.setAttribute('x2',T[0]);o.toe.setAttribute('y2',T[1])}
@@ -403,7 +458,8 @@ function makeFig(svg,ex,load){
       else tr=load==='kb'?(ex.id==='ohp'?`translate(${(h[0]-7).toFixed(1)} ${(h[1]-1).toFixed(1)})`:`translate(${h[0].toFixed(1)} ${(h[1]+2).toFixed(1)})`):`translate(${h[0].toFixed(1)} ${h[1].toFixed(1)})`;
       o.prop.setAttribute('transform',tr)}
     if(lab&&q[3]!=null&&last!==q[3]){lab.textContent=q[3];last=q[3]}
-    if(bar)bar.style.width=(f*100).toFixed(1)+'%';
+    /* 진행 바는 2초 이상 걸리는 구간(내리기 3초 등)에서만 채움. 버티기 운동은 숫자 타이머가 따로 있어 제외 */
+    if(bar){const on=q[2]>=2&&ex.mode!=='time';bar.style.width=on?(f*100).toFixed(1)+'%':'0%'}
   }
   draw(0);return{draw,svg,t0:Number(svg.dataset.t0)||0};
 }
@@ -412,7 +468,7 @@ function loop(){FIGS=FIGS.filter(f=>{if(f.svg.isConnected)return true;if(IO)IO.u
   const now=Date.now();FIGS.forEach(f=>{if(f.vis!==false)f.draw(Math.max(0,now-f.t0)/1000)});requestAnimationFrame(loop)}
 const IO=window.IntersectionObserver?new IntersectionObserver(es=>es.forEach(e=>{const f=FIGS.find(x=>x.svg===e.target);if(f)f.vis=e.isIntersecting}),{rootMargin:'120px'}):null;
 requestAnimationFrame(loop);
-function mountFigs(){document.querySelectorAll('svg[data-ex]').forEach(svg=>{if(svg.dataset.m)return;svg.dataset.m=1;const ex=EX[svg.dataset.ex];if(ex){FIGS.push(makeFig(svg,ex,svg.dataset.load||null));if(IO)IO.observe(svg)}})}
+function mountFigs(){document.querySelectorAll('svg[data-ex]').forEach(svg=>{if(svg.dataset.m)return;svg.dataset.m=1;const ex=EX[svg.dataset.ex]||WUX[svg.dataset.ex];if(ex){FIGS.push(makeFig(svg,ex,svg.dataset.load||null));if(IO)IO.observe(svg)}})}
 
 /* ---------- 유틸 ---------- */
 const $=s=>document.querySelector(s);
@@ -436,9 +492,26 @@ function ask(msg,ok,cb){if(document.querySelector('.modal'))return;const back=do
   document.body.appendChild(m);m.querySelector('[data-x="0"]').focus()}
 
 /* ---------- 소리·진동·화면 유지 ---------- */
-let AC=null;
-function audio(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume()}catch(e){}}
-function beep(f=880,d=.12,v=.25){if(!S.sound||!AC)return;try{const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(v,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.connect(g).connect(AC.destination);o.start();o.stop(AC.currentTime+d+.02)}catch(e){}}
+/* 소리: 파일 없이 Web Audio로 합성(오프라인·저작권 걱정 없음). 화면을 처음 누를 때 오디오를 깨운다 */
+let AC=null,OUT=null;
+const VOL={lo:.35,mid:.7,hi:1};
+function audioSession(){try{if(navigator.audioSession)navigator.audioSession.type=S.silentOK?'playback':'auto'}catch(e){}}
+function audio(){try{audioSession();if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();const cp=AC.createDynamicsCompressor();OUT=AC.createGain();OUT.gain.value=VOL[S.vol];OUT.connect(cp).connect(AC.destination)}
+  if(AC.state!=='running')AC.resume()}catch(e){}}
+function setVol(){if(OUT)OUT.gain.value=VOL[S.vol]}
+function note(f,t,dur,g,type){const o=AC.createOscillator(),gn=AC.createGain();o.type=type||'sine';o.frequency.value=f;
+  gn.gain.setValueAtTime(.0001,t);gn.gain.exponentialRampToValueAtTime(g,t+.008);gn.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(gn).connect(OUT);o.start(t);o.stop(t+dur+.05)}
+/* 실로폰·종 느낌: 기본음 + 비정수 배음을 빨리 사라지게 */
+function bell(f,t,dur,g){note(f,t,dur,g);note(f*2.76,t,dur*.35,g*.22);note(f*5.4,t,dur*.15,g*.08)}
+const SND={
+  count:t=>{note(1760,t,.05,.45,'triangle');note(880,t,.08,.3)},                       /* 3·2·1 톡톡 */
+  start:t=>{bell(784,t,.45,.4);bell(1047,t+.15,.9,.5)},                                 /* 세트 시작 띵-동 */
+  rest:t=>{bell(659,t,.6,.3);bell(523,t+.18,1,.28)},                                    /* 휴식 시작 */
+  warm:t=>{bell(880,t,.6,.35);bell(1175,t+.2,.6,.35);bell(1760,t+.4,1.1,.3)},           /* 워밍업 끝 */
+  done:t=>{[523,659,784,1047].forEach((f,i)=>bell(f,t+i*.13,i===3?1.4:.45,.38))},       /* 운동 완료 */
+  low:t=>note(392,t,.1,.32,'triangle'),hold:t=>note(1175,t,.035,.14),high:t=>note(784,t,.1,.32,'triangle')}; /* 템포 */
+function cue(k,cat){if(S.mute||(cat==='tempo'?!S.tempoSnd:!S.sound))return;audio();if(!AC)return;try{SND[k](AC.currentTime+.02)}catch(e){}}
+function say(t){if(S.mute||!S.voice||!('speechSynthesis'in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.rate=1.05;u.volume=VOL[S.vol];speechSynthesis.speak(u)}catch(e){}}
 function buzz(p){if(S.vibe&&navigator.vibrate)try{navigator.vibrate(p)}catch(e){}}
 let WL=null,wlFail=false;
 /* 화면 꺼짐 방지. 절전 모드 등으로 시스템이 풀어 버리면 운동 중일 때 다시 잡는다 */
@@ -562,9 +635,11 @@ function defReps(it,set){const lr=it.last&&it.last.reps&&it.last.reps[set];retur
 function figSec(it,mini,title,long){const ex=EX[it.id];
   if(mini)return `<section class="bigfig mini"><div class="figbox"><svg data-ex="${it.id}" data-load="${it.load||''}"></svg></div><div><div class="sub">${title}</div><b style="font-size:18px">${esc(ex.name)}</b><div class="sub num">${rx(it)}</div></div></section>`;
   const live=state.view==='session'&&state.sess,t0=live?` data-t0="${state.sess.phaseT||0}"`:'',cue=live&&!long?' data-cue="short"':'';
-  return `<section class="bigfig"><div class="figbox"><svg data-ex="${it.id}" data-load="${it.load||''}" data-lab="tlab"${t0}${cue}></svg></div>
-  <div class="tempo${cue?' short':''}"><span id="tlab">&nbsp;</span><span class="legend-t"><span class="legend"></span>주동근</span></div></section>`}
+  const tick=cue&&state.sess.phase==='ready'?' data-tick="1"':'',isWarm=!!WUX[it.id];
+  return `<section class="bigfig"><div class="figbox"><svg data-ex="${it.id}" data-load="${it.load||''}" data-lab="tlab" data-bar="tbar"${t0}${cue}${tick}></svg></div>
+  <div class="tempo${cue?' short':''}"><span id="tlab">&nbsp;</span>${isWarm?'':'<span class="legend-t"><span class="legend"></span>주동근</span>'}</div><div class="tbar" aria-hidden="true"><i id="tbar"></i></div></section>`}
 function ring(){const s=state.sess;return `<div class="ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="7"/><circle id="rring" cx="50" cy="50" r="44" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="0"/></svg><div class="cd" id="cd">${fmt((s.tEnd-Date.now())/1000)}</div></div>`}
+const muteBtn=()=>`<button class="icon" data-act="mute" aria-pressed="${S.mute}" aria-label="${S.mute?'소리 켜기':'소리 끄기'}">${S.mute?'🔇':'🔊'}</button>`;
 /* 운동 중 자세 상세보기: 타이머는 뒤에서 계속 돌고, 돌아가면 하던 곳으로 */
 function howBtn(idx,lead){const it=state.sess.items[idx];
   return !it.last?`<div class="sug one" style="margin-top:10px"><span>${lead||'처음 하는 운동이에요'}</span><button class="btn small" data-act="sdetail" data-v="${idx}">방법 보기</button></div>`
@@ -572,18 +647,28 @@ function howBtn(idx,lead){const it=state.sess.items[idx];
 function vSessDetail(){const s=state.sess,it=s.items[s.detail],ex=EX[it.id];
   const st=s.phase==='rest'||s.phase==='warm'?`<span class="pill num">${s.phase==='rest'?'휴식':'워밍업'} <span id="cd">${fmt((s.tEnd-Date.now())/1000)}</span></span>`
     :s.phase==='ready'?'<span class="pill" style="color:var(--acc)">세트 시작할 차례</span>':'';
-  return `<header class="top"><button class="icon" data-act="sdclose">← 운동으로</button>${st}</header>
+  return `<header class="top"><button class="icon" data-act="sdclose">← 운동으로</button>${st}${muteBtn()}</header>
   <div class="sess"><div class="colA">${figSec(it,false,'',true)}<div class="sub" style="margin-top:6px">그림을 보며 천천히 따라 해 보세요. 빈 손이나 가벼운 무게로 2–3회 연습해도 좋아요.</div></div>
   <div class="colB"><h1 tabindex="-1" style="margin-top:4px">${esc(ex.name)}</h1><div class="sub">${esc(ex.ml)} · <span class="num">${rx(it)}</span></div>
   ${guideHTML(ex)}<div class="cta" style="bottom:calc(env(safe-area-inset-bottom) + 12px)"><button class="btn" data-act="sdclose">익혔어요, 운동으로 돌아가기</button></div>
   <div class="sub" style="margin-top:12px">통증이 있으면 멈추고 이 종목을 건너뛰세요.</div></div></div>`}
+function vWarmDetail(){const s=state.sess,i=s.wdetail,w=WU[s.wlist[i]],nk=s.wlist[i+1];
+  const st=`<span class="pill num">${s.warmDone?'워밍업 끝':`워밍업 <span id="cd">${fmt((s.tEnd-Date.now())/1000)}</span>`}</span>`;
+  return `<header class="top"><button class="icon" data-act="wdclose">← 워밍업</button>${st}${muteBtn()}</header>
+  <div class="sess"><div class="colA">${figSec({id:w.fig,load:''},false,'',true)}</div>
+  <div class="colB"><h1 tabindex="-1" style="margin-top:4px">${esc(w.n)}</h1><div class="sub num">${esc(w.d)} · ${i+1} / ${s.wlist.length}</div>
+  <section class="card"><h3>이렇게 하세요</h3><ol class="gl">${w.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol><h3>주의</h3><p class="gp">${esc(w.tip)}</p></section>
+  <div class="row" style="margin-top:12px"><button class="btn" data-act="wdone" data-v="${i}">했어요 ✓</button>${nk?`<button class="btn ghost" data-act="wdetail" data-v="${i+1}">다음: ${esc(WU[nk].n)} →</button>`:''}</div></div></div>`}
 function vSession(){const s=state.sess;if(s.detail!=null&&s.items[s.detail])return vSessDetail();
+  if(s.phase==='warm'&&s.wdetail!=null&&s.wlist[s.wdetail])return vWarmDetail();
   const it=cur(),ex=EX[it.id],isT=ex.mode==='time',n=s.items.length;
-  const head=`<header class="top"><span class="pill num">${s.phase==='warm'?'워밍업':`${s.i+1} / ${n}`}</span><span class="pill num" id="elapsed" aria-hidden="true">${fmt((Date.now()-s.start)/1000)}</span><button class="icon" data-act="end">종료</button></header>`+(wlFail?'<div class="note" style="margin:-4px 0 8px">이 브라우저에서는 화면 자동 꺼짐 방지가 안 돼요. 기기의 자동 잠금 시간을 늘려 주세요.</div>':'');
-  if(s.phase==='warm'){const G=GOALS[S.goal],fl=s.items.find(x=>x.load&&!EX[x.id].ballistic),hasP=s.items.some(x=>EX[x.id].cats.includes('plyo'));
-    return head+`<div class="sess"><div class="colA"><section class="rest"><h3>워밍업</h3>${ring()}<ul>${WARM[s.split].concat(hasP?['제자리 가벼운 홉 2×10','반 스쿼트 점프 3회']:[]).map(x=>`<li>${x}</li>`).join('')}</ul>
+  const head=`<header class="top"><span class="pill num">${s.phase==='warm'?'워밍업':`${s.i+1} / ${n}`}</span><span class="pill num" id="elapsed" aria-hidden="true">${fmt((Date.now()-s.start)/1000)}</span><div class="row" style="gap:6px">${muteBtn()}<button class="icon" data-act="end">종료</button></div></header>`+(wlFail?'<div class="note" style="margin:-4px 0 8px">이 브라우저에서는 화면 자동 꺼짐 방지가 안 돼요. 기기의 자동 잠금 시간을 늘려 주세요.</div>':'');
+  if(s.phase==='warm'){const G=GOALS[S.goal],fl=s.items.find(x=>x.load&&!EX[x.id].ballistic);
+    const wl=s.wlist.map((k,i)=>{const w=WU[k],on=!!s.wchk[i];return `<li class="${on?'on':''}"><button class="wck" data-act="wchk" data-v="${i}" aria-pressed="${on}" aria-label="${esc(w.n)} 했어요">✓</button>
+      <button class="wgo" data-act="wdetail" data-v="${i}"><b>${esc(w.n)}</b><span>${esc(w.d)} · 보기 ›</span></button></li>`}).join('');
+    return head+`<div class="sess"><div class="colA"><section class="rest${s.warmDone?' wdone':''}"><h3>${s.warmDone?'워밍업 끝! 준비되면 시작하세요':'워밍업 · 항목을 누르면 동작이 나와요'}</h3>${ring()}<ul class="wl">${wl}</ul>
     ${G.fast&&fl?`<div class="note" style="color:var(--rest-ink);opacity:.9">${esc(EX[fl.id].name)} 전에 가벼운 무게로 8회, 중간 무게로 3회 먼저 해보세요.</div>`:''}
-    <div style="margin-top:12px"><button class="btn go" data-act="warm-skip">워밍업 끝, 시작</button></div></section></div>
+    <div style="margin-top:12px"><button class="btn go" data-act="warm-skip">${s.warmDone?'시작':'워밍업 끝, 시작'}</button></div></section></div>
     <div class="colB">${innerWidth>=900&&innerWidth>innerHeight?figSec(it,false)+`<h2 style="margin-top:12px">${esc(ex.name)}</h2><div class="sub">첫 종목 · ${rx(it)}</div>`:figSec(it,true,'첫 종목')}${howBtn(0,'첫 종목이 처음이에요')}</div></div>`}
   if(s.phase==='rest'){const nx=s.nextEx?s.items[s.i+1]:it,nex=EX[nx.id];
     const nxt=s.nextEx?`${esc(nex.name)} 1세트`:`${s.set+1}세트`;
@@ -638,8 +723,14 @@ function vSettings(){const G=GOALS[S.goal];
   ${S.eq.kb?`<label class="field"><span class="sub">케틀벨 무게 (kg, 쉼표로 구분)</span><input id="kbw" inputmode="decimal" value="${esc(S.kb.join(', '))}"></label>`:''}
   <div style="margin-top:10px"><button class="btn ghost" data-act="save-w">무게 저장</button></div></section>`:''}
   <section class="card"><h3>화면 테마</h3><div class="seg" role="group" aria-label="화면 테마">${[['auto','시스템'],['light','라이트'],['dark','다크']].map(([k,n])=>`<button data-act="theme" data-v="${k}" aria-pressed="${S.theme===k}">${n}</button>`).join('')}</div></section>
-  <section class="card"><button type="button" class="toggle" data-act="sound" role="switch" aria-checked="${S.sound}"><span>소리 알림<br><span class="sub">아이폰은 무음 모드에서 소리가 안 나요</span></span><span class="sw" aria-hidden="true"></span></button>
-  <button type="button" class="toggle" data-act="vibe" role="switch" aria-checked="${S.vibe}"><span>진동<br><span class="sub">안드로이드에서만 동작해요</span></span><span class="sw" aria-hidden="true"></span></button></section>
+  <section class="card"><h3>소리</h3>${S.mute?'<div class="sug one" style="margin-bottom:8px"><span>운동 화면에서 소리를 꺼 둔 상태예요</span><button class="btn small" data-act="mute">켜기</button></div>':''}
+  ${[['sound','알림음','세트 시작·휴식 끝 3·2·1·운동 완료 신호'],['tempoSnd','템포 소리','동작이 바뀔 때마다 톡 — 내리기는 낮게, 올리기는 높게'],
+     ['voice','음성 안내','"1세트 시작", "3, 2, 1"을 휴대폰 기본 음성으로'+('speechSynthesis'in window?'':' (이 브라우저는 지원 안 함)')],
+     ['silentOK','무음 모드에서도 소리 내기','아이폰(iOS 17 이상)용. 듣던 음악 소리가 잠깐 작아질 수 있어요']]
+    .map(([k,n,d])=>`<button type="button" class="toggle" data-act="${k}" role="switch" aria-checked="${!!S[k]}"><span>${n}<br><span class="sub">${d}</span></span><span class="sw" aria-hidden="true"></span></button>`).join('')}
+  <div class="sub" style="margin:10px 0 6px">음량</div><div class="seg" role="group" aria-label="음량">${[['lo','작게'],['mid','보통'],['hi','크게']].map(([k,n])=>`<button data-act="vol" data-v="${k}" aria-pressed="${S.vol===k}">${n}</button>`).join('')}</div>
+  <div class="sub" style="margin-top:8px">운동 화면 위쪽의 🔊 버튼으로 한 번에 끄고 켤 수 있어요.</div></section>
+  <section class="card"><button type="button" class="toggle" data-act="vibe" role="switch" aria-checked="${S.vibe}"><span>진동<br><span class="sub">안드로이드에서만 동작해요</span></span><span class="sw" aria-hidden="true"></span></button></section>
   <section class="card"><h3>백업</h3><div class="sub">기록은 이 기기의 브라우저에만 저장돼요. 다른 기기로 옮길 때 복사해서 붙여넣으세요.</div>
   <div class="row" style="margin-top:10px"><button class="btn ghost" data-act="copy">기록 복사</button><button class="btn ghost" data-act="paste">붙여넣기</button></div>
   <div id="bk"></div><div style="margin-top:10px"><button class="btn ghost danger" data-act="reset">모든 기록 지우기</button></div></section>
@@ -684,20 +775,23 @@ function render(){
   const tv=v==='plan'||v==='done'?'home':v==='learnd'?'learn':v;
   tabs.innerHTML=TABS.map(([k,n,d])=>`<button data-act="tab" data-v="${k}" ${tv===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>${n}</button>`).join('');
   mountFigs();
-  const key=v+(v==='learnd'?state.lid:'')+(state.sess?':'+state.sess.i+':'+state.sess.phase+':'+state.sess.detail:'');
+  const key=v+(v==='learnd'?state.lid:'')+(state.sess?':'+state.sess.i+':'+state.sess.phase+':'+state.sess.detail+':'+state.sess.wdetail+':'+!!state.sess.warmDone:'');
   if(key!==lastKey){lastKey=key;const h=app.querySelector('h1[tabindex],h2[tabindex]');if(h&&document.activeElement&&!document.activeElement.closest('.modal'))h.focus({preventScroll:true})}}
 
 /* ---------- 운동 진행 ---------- */
 function prepInputs(){const s=state.sess,it=cur();s.inW=it.w;s.inR=defReps(it,s.set)}
 const guard=()=>{state.sess.guard=Date.now()+350};
 function startSession(){audio();const P=state.plan;document.querySelectorAll('.toast').forEach(t=>t.remove());
-  state.sess={start:Date.now(),split:P.split,minutes:P.minutes,items:P.items,i:0,set:0,phase:'warm',restLen:warmLen(P.minutes),tEnd:Date.now()+warmLen(P.minutes)*1000,nextEx:false,lastSec:null,guard:Date.now()+350,phaseT:Date.now()};
+  state.sess={start:Date.now(),split:P.split,minutes:P.minutes,items:P.items,i:0,set:0,phase:'warm',restLen:warmLen(P.minutes),tEnd:Date.now()+warmLen(P.minutes)*1000,nextEx:false,lastSec:null,guard:Date.now()+350,phaseT:Date.now(),
+    wlist:warmList(P.split,P.items),wchk:[],wdetail:null,warmDone:false,detail:null};
   prepInputs();state.view='session';wake(true);render();window.scrollTo(0,0)}
 function logSet(entry){const s=state.sess,it=cur();it.log.push(entry);it.w=s.inW;s.set++;
   if(s.set>=it.sets){if(s.i>=s.items.length-1){finish();return}s.nextEx=true}else s.nextEx=false;
-  s.phase='rest';s.restLen=it.rest;s.tEnd=Date.now()+it.rest*1000;s.lastSec=null;guard();buzz(60);
+  s.phase='rest';s.restLen=it.rest;s.tEnd=Date.now()+it.rest*1000;s.lastSec=null;guard();buzz(60);cue('rest');
+  say(`휴식 ${it.rest}초`+(s.nextEx?`. 다음은 ${EX[s.items[s.i+1].id].name}`:''));
   announce(`${it.log.length}세트 완료, 휴식 ${it.rest}초`);render();window.scrollTo(0,0)}
-function toReady(){const s=state.sess;s.phase='ready';s.phaseT=Date.now();prepInputs();guard();beep(1046,.25,.3);buzz([200,80,200]);
+function toReady(){const s=state.sess;s.phase='ready';s.phaseT=Date.now();prepInputs();guard();cue('start');buzz([200,80,200]);
+  say(s.set===0?`${EX[cur().id].name}, 1세트 시작`:`${s.set+1}세트 시작`);
   announce(`${EX[cur().id].name} ${s.set+1}세트 시작`);render();window.scrollTo({top:0,behavior:reduce?'auto':'smooth'})}
 function endRest(){const s=state.sess;if(s.nextEx){s.i++;s.set=0;s.nextEx=false}toReady()}
 function skipEx(){const s=state.sess;if(!s)return;if(s.phase==='rest'&&s.nextEx){s.i++;s.nextEx=false}
@@ -710,15 +804,19 @@ function finish(){const s=state.sess;if(!s)return;document.querySelectorAll('.mo
   const done=items.filter(x=>x.log.length);
   const vol=done.reduce((a,x)=>{const ex=EX[x.id],mul=(ex.uni?2:1)*(ex.pair&&x.load==='db'?2:1);return a+x.log.reduce((b,l)=>b+(l.w&&l.r?l.w*l.r*mul:0),0)},0);
   const rec={date:new Date().toISOString(),split:s.split,minutes:s.minutes,dur:(Date.now()-s.start)/1000,items:done,vol,sets:done.reduce((a,x)=>a+x.log.length,0)};
-  if(done.length){H.push(rec);saveH();saveL()}
+  if(done.length){H.push(rec);saveH();saveL();cue('done');say('운동 끝. 수고했어요')}
   state.done=rec;state.sess=null;state.plan=null;state.view=done.length?'done':'home';if(!done.length)toast('기록할 세트가 없어 저장하지 않았어요');render();window.scrollTo(0,0)}
 setInterval(()=>{const s=state.sess;if(!s||state.view!=='session')return;
   const el=$('#elapsed');if(el)el.textContent=fmt((Date.now()-s.start)/1000);
   if(s.phase==='rest'||s.phase==='work'||s.phase==='warm'){const rem=(s.tEnd-Date.now())/1000,sec=Math.ceil(rem);
     const cd=$('#cd');if(cd)cd.textContent=fmt(Math.max(0,rem));
     if(s.phase!=='work'){const r=$('#rring');if(r)r.setAttribute('stroke-dashoffset',(276.5*(1-Math.max(0,rem)/s.restLen)).toFixed(1));const rc=$('.rest');if(rc)rc.classList.toggle('ending',rem<=3.5)}
-    if(sec!==s.lastSec&&sec<=3&&sec>=1)beep(660,.1,.22);s.lastSec=sec;
-    if(rem<=0){if(s.phase==='rest')endRest();else if(s.phase==='warm')toReady();else{beep(1046,.3,.3);buzz([200,80,200]);logSet({w:cur().load?s.inW:null,s:cur().tsec})}}}},200);
+    const counting=!(s.phase==='warm'&&s.warmDone);
+    if(counting&&sec!==s.lastSec&&sec<=3&&sec>=1){if(S.voice&&!S.mute)say(String(sec));else cue('count')}s.lastSec=sec;
+    if(rem<=0){if(s.phase==='rest')endRest();
+      /* 워밍업은 시간이 끝나도 자동으로 넘어가지 않고 시작 버튼을 기다림 */
+      else if(s.phase==='warm'){if(!s.warmDone){s.warmDone=true;cue('warm');buzz([120,60,120]);say('워밍업 끝. 준비되면 시작을 누르세요');announce('워밍업 시간이 끝났어요. 준비되면 시작을 누르세요');render()}}
+      else{buzz([200,80,200]);logSet({w:cur().load?s.inW:null,s:cur().tsec})}}}},200);
 
 /* ---------- 이벤트 ---------- */
 const GUARDED=new Set(['set-done','work-go','work-stop','rest-skip','warm-skip']);
@@ -747,9 +845,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   case'swap':swapItem(+v);break;
   case'drop':{const P=state.plan,i=+v,it=P.items.splice(i,1)[0];replan();render();toast(`${EX[it.id].name} 뺐어요`,'되돌리기',()=>{if(state.plan!==P||state.view!=='plan')return;P.items.splice(i,0,it);replan();render()});return}
   case'start':if(!state.plan||!state.plan.items.length)return;startSession();return;
-  case'warm-skip':toReady();return;
+  case'warm-skip':s.wdetail=null;toReady();return;
   case'set-done':logSet({w:cur().load?s.inW:null,r:s.inR});return;
-  case'work-go':s.phase='work';s.phaseT=Date.now();s.tEnd=Date.now()+cur().tsec*1000;s.lastSec=null;guard();beep(880,.15,.25);break;
+  case'work-go':s.phase='work';s.phaseT=Date.now();s.tEnd=Date.now()+cur().tsec*1000;s.lastSec=null;guard();cue('start');say('시작');break;
   case'work-stop':logSet({w:cur().load?s.inW:null,s:Math.max(1,Math.min(cur().tsec,Math.round(cur().tsec-(s.tEnd-Date.now())/1000)))});return;
   case'rest+':s.tEnd+=15000;s.restLen+=15;break;
   case'rest-':s.tEnd=Math.max(Date.now()+1000,s.tEnd-15000);break;
@@ -763,6 +861,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   case'sug-no':cur().sugDone=true;break;
   case'sdetail':{const i=+v;if(Number.isInteger(i)&&s.items[i]){s.detail=i;window.scrollTo(0,0)}break}
   case'sdclose':s.detail=null;window.scrollTo(0,0);break;
+  case'wdetail':{const i=+v;if(Number.isInteger(i)&&s.wlist[i]){s.wdetail=i;window.scrollTo(0,0)}break}
+  case'wdclose':s.wdetail=null;window.scrollTo(0,0);break;
+  case'wchk':{const i=+v;s.wchk[i]=!s.wchk[i];break}
+  case'wdone':{const i=+v;s.wchk[i]=true;s.wdetail=null;window.scrollTo(0,0);break}
   case'skip-ex':{const tag=s.i+':'+s.set+':'+s.nextEx;ask(s.phase==='rest'&&s.nextEx?'다음 종목을 건너뛸까요?':'이 종목의 남은 세트를 건너뛸까요? 이미 한 세트는 저장돼요.','건너뛰기',()=>{const t=state.sess;if(t===s&&tag===t.i+':'+t.set+':'+t.nextEx)skipEx();else toast('그사이 세트가 끝나 건너뛰지 않았어요')});return}
   case'end':ask('운동을 끝낼까요? 지금까지 한 세트는 저장돼요.','끝내기',finish);return;
   case'goal':S.goal=v;saveS();break;
@@ -771,7 +873,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   case'save-w':{const p=id=>[...new Set(($(id).value.match(/\d+(\.\d+)?/g)||[]).map(Number).filter(x=>x>0&&x<200))].sort((x,y)=>x-y);
     const d=$('#dbw')?p('#dbw'):S.db,k=$('#kbw')?p('#kbw'):S.kb;if(!d.length&&S.eq.db){toast('아령 무게를 하나 이상 넣어주세요');return}if(!k.length&&S.eq.kb){toast('케틀벨 무게를 하나 이상 넣어주세요');return}
     S.db=d;S.kb=k;saveS();toast('무게를 저장했어요');break}
-  case'sound':S.sound=!S.sound;saveS();if(S.sound)beep();break;
+  case'sound':S.sound=!S.sound;saveS();if(S.sound)cue('start');break;
+  case'mute':S.mute=!S.mute;saveS();if(S.mute){try{speechSynthesis.cancel()}catch(e){}}else cue('start');announce(S.mute?'소리 꺼짐':'소리 켜짐');break;
+  case'tempoSnd':S.tempoSnd=!S.tempoSnd;saveS();if(S.tempoSnd){cue('low','tempo');setTimeout(()=>cue('hold','tempo'),350);setTimeout(()=>cue('high','tempo'),600)}break;
+  case'voice':S.voice=!S.voice;saveS();say('음성 안내를 켰어요');break;
+  case'silentOK':S.silentOK=!S.silentOK;saveS();audioSession();break;
+  case'vol':S.vol=own(VOL,v)?v:'mid';saveS();setVol();cue('start');break;
   case'vibe':S.vibe=!S.vibe;saveS();buzz(80);break;
   case'copy':{const txt=JSON.stringify({v:1,settings:S,history:H,last:L});
     const show=()=>{$('#bk').innerHTML=`<p class="sub">자동 복사가 막혀 있어요. 아래 글을 길게 눌러 전체 복사하세요.</p><textarea readonly>${esc(txt)}</textarea>`};
@@ -791,6 +898,9 @@ function restoreSess(){const s=store.get(K.X,null);
   if(!ok){store.del(K.X);return}
   if(s.phase==='work'){s.phase='ready';s.phaseT=Date.now()}/* 끊긴 버티기 세트는 다시 시작 */
   if(!(Number.isInteger(s.detail)&&s.detail>=0&&s.detail<s.items.length))s.detail=null;
+  if(!Array.isArray(s.wlist)||!s.wlist.length||!s.wlist.every(k=>own(WU,k)))s.wlist=warmList(s.split,s.items);
+  s.wchk=Array.isArray(s.wchk)?s.wchk.slice(0,s.wlist.length).map(Boolean):[];s.warmDone=!!s.warmDone;
+  if(!(Number.isInteger(s.wdetail)&&s.wdetail>=0&&s.wdetail<s.wlist.length))s.wdetail=null;
   s.guard=0;s.lastSec=null;state.sess=s;state.view='session';wake(true);
   setTimeout(()=>toast('진행 중이던 운동을 이어서 해요','끝내기',()=>{if(state.sess===s)finish()}),50)}
 restoreSess();
