@@ -173,6 +173,7 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:13p
 {
 /* ---------- 저장 ---------- */
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const APP_VER='2026.12.05-4';/* 배포할 때 sw.js의 캐시 이름과 함께 올림 */
 const K={S:'swa1.settings',H:'swa1.history',L:'swa1.last',X:'swa1.sess'};
 const DEF={theme:'auto',goal:'hyper',weekly:3,minutes:30,eq:{mat:true,bench:false,incline:false,bar:false,dip:false,db:true,kb:false,band:false,box:false,trx:false},custom:[],db:[2,4,6,8,10,12,14,16,18,20],kb:[8,12,16],sound:true,vibe:true,mute:false,tempoSnd:false,voice:false,silentOK:false,vol:'mid'};
 let S,H,L;
@@ -734,7 +735,7 @@ function vSettings(){const G=GOALS[S.goal];
   <section class="card"><h3>백업</h3><div class="sub">기록은 이 기기의 브라우저에만 저장돼요. 다른 기기로 옮길 때 복사해서 붙여넣으세요.</div>
   <div class="row" style="margin-top:10px"><button class="btn ghost" data-act="copy">기록 복사</button><button class="btn ghost" data-act="paste">붙여넣기</button></div>
   <div id="bk"></div><div style="margin-top:10px"><button class="btn ghost danger" data-act="reset">모든 기록 지우기</button></div></section>
-  <div class="sub" style="text-align:center;margin-top:16px">그림과 템포는 참고용이에요. 통증이 있으면 멈추세요.</div>`}
+  <div class="sub" style="text-align:center;margin-top:16px">그림과 템포는 참고용이에요. 통증이 있으면 멈추세요.<br><span class="num">버전 ${APP_VER}</span></div>`}
 
 /* ---------- 화면: 자세 익히기 ---------- */
 const LF=[['all','전체'],['body','맨몸'],['db','아령'],['kb','케틀벨'],['bench','벤치'],['bar','철봉'],['dip','딥스대'],['band','밴드'],['box','박스'],['trx','TRX']];
@@ -905,8 +906,21 @@ function restoreSess(){const s=store.get(K.X,null);
   setTimeout(()=>toast('진행 중이던 운동을 이어서 해요','끝내기',()=>{if(state.sess===s)finish()}),50)}
 restoreSess();
 render();
-if('serviceWorker'in navigator&&/^https?:$/.test(location.protocol))addEventListener('load',()=>{
-  navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(r=>{if(r.active)r.active.postMessage({cache:[location.href.split('#')[0],'manifest.webmanifest','icon.svg']})}).catch(()=>{})});
+/* ---------- 앱 업데이트 ----------
+   sw.js는 HTTP 캐시를 거치지 않고 확인(updateViaCache:'none'), 앱이 앞으로 나올 때마다 다시 확인.
+   새 버전이 자리 잡으면 바로 새로고침(운동 중이면 묻고). 처음 설치 때는 새로고침하지 않음 */
+if('serviceWorker'in navigator&&/^https?:$/.test(location.protocol)){
+  const hadCtl=!!navigator.serviceWorker.controller;let reloading=false;
+  const reloadNow=()=>{if(reloading)return;reloading=true;location.reload()};
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!hadCtl)return;
+    if(state.view==='session')toast('새 버전이 준비됐어요. 진행 중인 운동은 그대로 이어져요','적용',reloadNow);else reloadNow()});
+  addEventListener('load',()=>{
+    navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+      const check=()=>reg.update().catch(()=>{});
+      document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')check()});
+      setInterval(check,30*60e3);
+      return navigator.serviceWorker.ready})
+    .then(r=>{if(r.active)r.active.postMessage({cache:[location.href.split('#')[0],'manifest.webmanifest','icon.svg']})}).catch(()=>{})})}
 }
 </script>
 </body>
