@@ -179,7 +179,7 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:13p
 {
 /* ---------- 저장 ---------- */
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
-const APP_VER='2026.12.05-7';/* 배포할 때 sw.js의 캐시 이름과 함께 올림 */
+const APP_VER='2026.12.05-8';/* 배포할 때 sw.js의 캐시 이름과 함께 올림 */
 const K={S:'swa1.settings',H:'swa1.history',L:'swa1.last',X:'swa1.sess'};
 const DEF={theme:'auto',goal:'hyper',weekly:3,minutes:30,eq:{mat:true,bench:false,incline:false,bar:false,dip:false,db:true,kb:false,band:false,box:false,trx:false},custom:[],db:[2,4,6,8,10,12,14,16,18,20],kb:[8,12,16],sound:true,vibe:true,mute:false,tempoSnd:false,voice:false,silentOK:false,vol:'mid',voiceURI:'',vrate:'mid'};
 let S,H,L;
@@ -283,9 +283,9 @@ const EXL=[
 {id:'calf',name:'카프 레이즈',cats:['calf'],needs:[],loads:['db',null],hold:'hands',pair:1,st:.4,fr:-1,props:{floor:1},mus:[CAL],ml:'종아리 · 아킬레스건',cue:'끝까지 올라가서 1초 멈춤',
  a:st({toe:[89,123]}),b:{he:[81,15],sh:[80,29],el:[81,49],ha:[82,69],hi:[80,65],kn:[80,91],fo:[82,116],toe:[89,123]},seq:[['a','b','con','올리기 · {s}초'],['b','b',1,'정점 1초'],['b','a','ecc','내리기 · {s}초'],['a','a','pb','준비']]},
 {id:'plank',name:'플랭크',cats:['core'],needs:[],loads:[null],mode:'time',fr:1,props:{floor:1,mat:1},mus:[ABS],ml:'복부 · 코어',cue:'엉덩이가 처지지 않게 복부와 엉덩이에 힘',tip:'다음 단계: 팔꿈치를 앞으로 당기듯 힘주는 RKC 플랭크',
- a:{he:[31,96],sh:[44,100],el:[44,121],ha:[64,122],hi:[80,105],kn:[106,113],fo:[130,121]},b:{he:[31,95],sh:[44,99],hi:[80,104]},seq:[['a','b',2,'버티기 · 호흡 유지'],['b','a',2,'버티기 · 호흡 유지']]},
+ a:{he:[31,96],sh:[44,100],el:[44,121],ha:[25,122],hi:[80,105],kn:[106,113],fo:[130,121]},b:{he:[31,95],sh:[44,99],hi:[80,104]},seq:[['a','b',2,'버티기 · 호흡 유지'],['b','a',2,'버티기 · 호흡 유지']]},
 {id:'side_plank',name:'사이드 플랭크',cats:['lateral','core'],needs:[],loads:[null],mode:'time',uni:1,fr:1,props:{floor:1,mat:1},mus:[['sh','hi',.65,10,3.5,1,0]],ml:'옆구리 · 중둔근 (한쪽씩)',cue:'팔꿈치는 어깨 아래, 머리부터 발까지 일직선',
- a:{he:[32,97],sh:[44,102],el:[44,122],ha:[60,122],hi:[79,113],kn:[106,118],fo:[132,122]},b:{hi:[79,106],kn:[106,115]},seq:[['a','b',1.5,'골반 들어 올리기'],['b','b',2.5,'일직선으로 버티기'],['b','a',1,'호흡 유지']]},
+ a:{he:[32,97],sh:[44,102],el:[44,122],ha:[28,122],hi:[79,113],kn:[106,118],fo:[132,122]},b:{hi:[79,106],kn:[106,115]},seq:[['a','b',1.5,'골반 들어 올리기'],['b','b',2.5,'일직선으로 버티기'],['b','a',1,'호흡 유지']]},
 {id:'hollow',name:'할로우 홀드',cats:['core'],needs:[],loads:[null],mode:'time',fr:-1,props:{floor:1,mat:1},mus:[['sh','hi',.65,9,3.5,1,4]],ml:'복부 · 코어',cue:'허리를 바닥에 붙인 채 버티기',
  a:{he:[36,102],sh:[48,108],el:[30,100],ha:[12,94],hi:[80,118],kn:[104,112],fo:[128,104]},b:{he:[36,100],sh:[48,106],el:[30,98],ha:[12,92],kn:[104,111],fo:[128,102]},seq:[['a','b',2,'버티기 · 호흡 유지'],['b','a',2,'버티기 · 호흡 유지']]},
 {id:'dead_bug',name:'데드버그',cats:['core'],needs:[],loads:[null],uni:1,fr:-1,props:{floor:1,mat:1},mus:[ABS],ml:'복부 · 코어 안정 (좌우 번갈아)',cue:'허리가 뜨지 않는 범위까지만 뻗기',
@@ -908,7 +908,7 @@ let lastKey='';
 function render(){
   if(state.sess)store.set(K.X,state.sess);else store.del(K.X);
   const v=state.view,app=$('#app');
-  if(location.hash==='#figcompare'){app.innerHTML=`<header class="top"><h1>그림 비교 시안</h1></header><div class="cmp"><b>지금</b><b>새 그림</b>${[['pushup',''],['goblet','kb'],['curl','db'],['pullup',''],['rdl','db'],['plank','']].filter(([id])=>EX[id]).map(([id,l])=>`<div class="cmpn">${esc(EX[id].name)}</div><div class="bigfig"><svg data-ex="${id}" data-load="${l}"></svg></div><div class="bigfig"><svg data-ex="${id}" data-load="${l}" data-style="2"></svg></div>`).join('')}</div>`;$('#tabs').style.display='none';mountFigs();window.figDraw=t=>FIGS.forEach(f=>f.draw(t));return}
+  if(location.hash==='#figcompare'){app.innerHTML=`<header class="top"><h1>그림 비교 시안</h1></header><div class="cmp"><b>지금</b><b>새 그림</b>${[['pushup',''],['goblet','kb'],['curl','db'],['pullup',''],['rdl','db'],['plank',''],['side_plank','']].filter(([id])=>EX[id]).map(([id,l])=>`<div class="cmpn">${esc(EX[id].name)}</div><div class="bigfig"><svg data-ex="${id}" data-load="${l}"></svg></div><div class="bigfig"><svg data-ex="${id}" data-load="${l}" data-style="2"></svg></div>`).join('')}</div>`;$('#tabs').style.display='none';mountFigs();window.figDraw=t=>FIGS.forEach(f=>f.draw(t));return}
   app.innerHTML=v==='home'?vHome():v==='plan'?vPlan():v==='session'?vSession():v==='done'?vDone():v==='history'?vHistory():v==='histd'?vHistD():v==='learn'?vLearn():v==='learnd'?vLearnD():vSettings();
   app.classList.toggle('insess',v==='session');app.classList.toggle('wide',v==='session'||v==='learnd');
   const tabs=$('#tabs');tabs.style.display=v==='session'?'none':'flex';
