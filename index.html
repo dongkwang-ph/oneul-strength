@@ -19,11 +19,11 @@
    COLOUR/TYPE: 쿨 화이트 바탕, 먹색 잉크, 코랄 액션, 휴식은 딥그린 필드 / IBM Plex Sans KR
    LAYOUT: 한 열 카드, 하단 탭, 운동 중엔 그림이 화면 위쪽 절반, 태블릿 가로는 2열 */
 :root{color-scheme:light dark;--bg:#f3f4f1;--card:#ffffff;--ink:#16191b;--sub:#5d6468;--line:#e2e4df;--chip:#eceee9;
---acc:#c24b24;--acc-ink:#ffffff;--acc-soft:#fbe7df;--mus:#e0582c;--rest:#0d4f47;--rest-ink:#eaf6f2;--ok:#1f7a4d;--sw-off:#8a9295;--segon:#ffffff}
+--shirt:#2f6e94;--acc:#c24b24;--acc-ink:#ffffff;--acc-soft:#fbe7df;--mus:#e0582c;--rest:#0d4f47;--rest-ink:#eaf6f2;--ok:#1f7a4d;--sw-off:#8a9295;--segon:#ffffff}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#101213;--card:#1a1d1f;--ink:#eef0ec;--sub:#a4abae;--line:#2b2f32;--chip:#24282b;
---acc:#e8734a;--acc-ink:#1b0e08;--acc-soft:#3a2219;--mus:#e8734a;--rest:#0f4a43;--ok:#5cc28c;--sw-off:#6b7377;--segon:#3a4044}}
+--shirt:#6aa8cf;--acc:#e8734a;--acc-ink:#1b0e08;--acc-soft:#3a2219;--mus:#e8734a;--rest:#0f4a43;--ok:#5cc28c;--sw-off:#6b7377;--segon:#3a4044}}
 :root[data-theme=dark]{color-scheme:dark;--bg:#101213;--card:#1a1d1f;--ink:#eef0ec;--sub:#a4abae;--line:#2b2f32;--chip:#24282b;
---acc:#e8734a;--acc-ink:#1b0e08;--acc-soft:#3a2219;--mus:#e8734a;--rest:#0f4a43;--ok:#5cc28c;--sw-off:#6b7377;--segon:#3a4044}
+--shirt:#6aa8cf;--acc:#e8734a;--acc-ink:#1b0e08;--acc-soft:#3a2219;--mus:#e8734a;--rest:#0f4a43;--ok:#5cc28c;--sw-off:#6b7377;--segon:#3a4044}
 :root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
@@ -143,7 +143,7 @@ nav.tabs svg{display:block;margin:0 auto 2px;width:22px;height:22px}
 textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
 .hist{padding:12px 0;border-top:1px solid var(--line)}
 .hist:first-child{border-top:0}
-.cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center}.cmpn{grid-column:1/-1;margin-top:10px;font-weight:700;text-align:left}
+.cmp{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;text-align:center}.cmpn{grid-column:1/-1;margin-top:10px;font-weight:700;text-align:left}
 .hbtn{display:block;width:100%;text-align:left;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer}
 .sets{margin:8px 0 0;padding-left:22px;display:grid;gap:4px}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:20px;z-index:20}
@@ -179,7 +179,7 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:13p
 {
 /* ---------- 저장 ---------- */
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
-const APP_VER='2026.12.05-8';/* 배포할 때 sw.js의 캐시 이름과 함께 올림 */
+const APP_VER='2026.12.05-9';/* 배포할 때 sw.js의 캐시 이름과 함께 올림 */
 const K={S:'swa1.settings',H:'swa1.history',L:'swa1.last',X:'swa1.sess'};
 const DEF={theme:'auto',goal:'hyper',weekly:3,minutes:30,eq:{mat:true,bench:false,incline:false,bar:false,dip:false,db:true,kb:false,band:false,box:false,trx:false},custom:[],db:[2,4,6,8,10,12,14,16,18,20],kb:[8,12,16],sound:true,vibe:true,mute:false,tempoSnd:false,voice:false,silentOK:false,vol:'mid',voiceURI:'',vrate:'mid'};
 let S,H,L;
@@ -507,10 +507,13 @@ function makeFig2(svg,ex,load){
   o.farHand=A.el2?mk('circle',{r:2.4,style:'fill:var(--ink);opacity:.42'},svg):null;
   o.leg=mk('path',{style:'fill:var(--ink)'},svg);
   o.neck=mk('path',{style:'fill:var(--ink)'},svg);
-  o.tor=mk('polygon',{style:'fill:var(--ink);stroke:var(--ink);stroke-width:2.5;stroke-linejoin:round'},svg);
+  const shirt=svg.dataset.style==='3',SC=shirt?'var(--shirt)':'var(--ink)';
+  if(shirt&&A.el2)o.sleeve2=mk('path',{style:'fill:var(--shirt);opacity:.5'},svg);
+  o.tor=mk('polygon',{style:`fill:${SC};stroke:${SC};stroke-width:2.5;stroke-linejoin:round`},svg);
   o.mus=(ex.mus||[]).map(m=>[m,mk('ellipse',{style:'fill:var(--mus);opacity:.0'},svg),mk('ellipse',{style:'fill:var(--mus);stroke:var(--card);stroke-width:.8'},svg)]);
   o.arm=mk('path',{style:'fill:var(--ink)'},svg);
   o.hand=mk('circle',{r:2.6,style:'fill:var(--ink)'},svg);
+  if(shirt)o.sleeve=mk('path',{style:'fill:var(--shirt)'},svg);
   o.head=mk('circle',{r:7.5,style:'fill:var(--ink)'},svg);
   o.eye=mk('circle',{r:1.5,style:'fill:var(--card)'},svg);
   if(load&&ex.hold){const g=mk('g',{},svg);o.prop=g;
@@ -529,6 +532,9 @@ function makeFig2(svg,ex,load){
     const legs=LIMB.leg.map(([s,e,w1,w2])=>capP(p[s],p[e],w1,w2)).join('')+footD(p,ex);o.leg.setAttribute('d',legs);
     o.arm.setAttribute('d',LIMB.arm.map(([s,e,w1,w2])=>capP(p[s],p[e],w1,w2)).join(''));o.hand.setAttribute('cx',f1(p.ha[0]));o.hand.setAttribute('cy',f1(p.ha[1]));
     const T=torsoPts(p,ex);o.tor.setAttribute('points',T.pts);
+    /* 반팔 소매: 위팔의 어깨 쪽 45% */
+    const slv=(s,e)=>capP(p[s],[p[s][0]+(p[e][0]-p[s][0])*.45,p[s][1]+(p[e][1]-p[s][1])*.45],7.4,6.4);
+    if(o.sleeve)o.sleeve.setAttribute('d',slv('sh','el'));if(o.sleeve2)o.sleeve2.setAttribute('d',slv('sh','el2'));
     o.neck.setAttribute('d',capP(p.sh,p.he,4.6,4.6));
     /* 근육: 올리기(힘쓰는 구간)에 진하고 크게, 내리기는 중간, 쉬는 구간은 옅게 */
     const want=ex.mode==='time'?.9:q[4]==='high'?1:q[4]==='low'?.72:(q[0]!=='a'||q[1]!=='a')?.85:.45;inten+=(want-inten)*.12;
@@ -555,7 +561,7 @@ function loop(){FIGS=FIGS.filter(f=>{if(f.svg.isConnected)return true;if(IO)IO.u
   const now=Date.now();FIGS.forEach(f=>{if(f.vis!==false)f.draw(Math.max(0,now-f.t0)/1000)});requestAnimationFrame(loop)}
 const IO=window.IntersectionObserver?new IntersectionObserver(es=>es.forEach(e=>{const f=FIGS.find(x=>x.svg===e.target);if(f)f.vis=e.isIntersecting}),{rootMargin:'120px'}):null;
 requestAnimationFrame(loop);
-function mountFigs(){document.querySelectorAll('svg[data-ex]').forEach(svg=>{if(svg.dataset.m)return;svg.dataset.m=1;const ex=EX[svg.dataset.ex]||WUX[svg.dataset.ex];if(ex){FIGS.push((svg.dataset.style==='2'?makeFig2:makeFig)(svg,ex,svg.dataset.load||null));if(IO)IO.observe(svg)}})}
+function mountFigs(){document.querySelectorAll('svg[data-ex]').forEach(svg=>{if(svg.dataset.m)return;svg.dataset.m=1;const ex=EX[svg.dataset.ex]||WUX[svg.dataset.ex];if(ex){FIGS.push((svg.dataset.style==='2'||svg.dataset.style==='3'?makeFig2:makeFig)(svg,ex,svg.dataset.load||null));if(IO)IO.observe(svg)}})}
 
 /* ---------- 유틸 ---------- */
 const $=s=>document.querySelector(s);
@@ -908,7 +914,7 @@ let lastKey='';
 function render(){
   if(state.sess)store.set(K.X,state.sess);else store.del(K.X);
   const v=state.view,app=$('#app');
-  if(location.hash==='#figcompare'){app.innerHTML=`<header class="top"><h1>그림 비교 시안</h1></header><div class="cmp"><b>지금</b><b>새 그림</b>${[['pushup',''],['goblet','kb'],['curl','db'],['pullup',''],['rdl','db'],['plank',''],['side_plank','']].filter(([id])=>EX[id]).map(([id,l])=>`<div class="cmpn">${esc(EX[id].name)}</div><div class="bigfig"><svg data-ex="${id}" data-load="${l}"></svg></div><div class="bigfig"><svg data-ex="${id}" data-load="${l}" data-style="2"></svg></div>`).join('')}</div>`;$('#tabs').style.display='none';mountFigs();window.figDraw=t=>FIGS.forEach(f=>f.draw(t));return}
+  if(location.hash==='#figcompare'){app.innerHTML=`<header class="top"><h1>그림 비교 시안</h1></header><div class="cmp"><b>지금</b><b>새 그림</b><b>몸통 색</b>${[['pushup',''],['goblet','kb'],['curl','db'],['pullup',''],['rdl','db'],['plank',''],['side_plank','']].filter(([id])=>EX[id]).map(([id,l])=>`<div class="cmpn">${esc(EX[id].name)}</div>${['1','2','3'].map(st=>`<div class="bigfig"><svg data-ex="${id}" data-load="${l}" data-style="${st}"></svg></div>`).join('')}`).join('')}</div>`;$('#tabs').style.display='none';mountFigs();window.figDraw=t=>FIGS.forEach(f=>f.draw(t));return}
   app.innerHTML=v==='home'?vHome():v==='plan'?vPlan():v==='session'?vSession():v==='done'?vDone():v==='history'?vHistory():v==='histd'?vHistD():v==='learn'?vLearn():v==='learnd'?vLearnD():vSettings();
   app.classList.toggle('insess',v==='session');app.classList.toggle('wide',v==='session'||v==='learnd');
   const tabs=$('#tabs');tabs.style.display=v==='session'?'none':'flex';
