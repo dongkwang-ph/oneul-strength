@@ -117,6 +117,8 @@ details.sug{padding:10px 12px}details.sug summary{cursor:pointer;font-weight:700
 .rest .btn.go{background:#fff;color:#0d4f47}
 .rest .next{font-size:18px;font-weight:700;margin-top:2px}
 .rest.ending #rring{stroke:#ffb59a}
+.rest .readyhint{display:none;font-size:14px;margin-top:6px;opacity:.95}.rest.ready .readyhint{display:block}
+.rest.ready .btn.go{box-shadow:0 0 0 4px rgba(255,255,255,.35)}
 .rest ul{text-align:left;margin:8px auto 4px;padding-left:20px;max-width:320px;font-size:15px}
 .rest ul.wl{list-style:none;padding:0;max-width:380px}
 .wl li{display:flex;gap:8px;align-items:center;margin:6px 0}
@@ -187,7 +189,7 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:13p
 {
 /* ---------- 저장 ---------- */
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
-const APP_VER='2026.12.06-12';/* 배포할 때 sw.js의 캐시 이름과 함께 올림 */
+const APP_VER='2026.12.06-13';/* 배포할 때 sw.js의 캐시 이름과 함께 올림 */
 const K={S:'swa1.settings',H:'swa1.history',L:'swa1.last',X:'swa1.sess'};
 const DEF={theme:'auto',goal:'hyper',weekly:3,minutes:30,eq:{mat:true,bench:false,incline:false,bar:false,dip:false,db:true,kb:false,band:false,box:false,trx:false},custom:[],db:[2,4,6,8,10,12,14,16,18,20],kb:[8,12,16],sound:true,vibe:true,mute:false,tempoSnd:false,voice:false,silentOK:false,vol:'mid',voiceURI:'',vrate:'mid'};
 let S,H,L;
@@ -198,8 +200,8 @@ const saveS=()=>store.set(K.S,S),saveH=()=>store.set(K.H,H),saveL=()=>store.set(
    파워는 1RM 30–70%를 빠르게 들고 운동당 (횟수×세트) 24 이하. wk = 근육별 주간 목표 세트 */
 const GOALS={
 strength:{name:'근력',desc:'무겁게 4–6회, 운동당 3세트, 큰 운동 먼저',sets:3,rest:120,tempo:{ecc:2,pb:.5,con:1,pt:.5},load:[4,6],bw:[8,12],hard:[3,6],time:[20,30],fast:1,wk:6,eff:1},
-hyper:{name:'근비대',desc:'근육별 주 10세트 이상, 천천히 내리기 강조',sets:3,rest:75,tempo:{ecc:3,pb:1,con:1,pt:.5},load:[8,12],bw:[12,15],hard:[6,10],time:[30,45],wk:10,eff:1,ecc:1},
-endure:{name:'파워·기능',desc:'12–15회 들 무게로 6–8회만, 올릴 땐 최대한 빠르게. 러닝·걷기·균형에 도움',sets:3,rest:120,tempo:{ecc:2,pb:0,con:1,pt:0},load:[6,8],bw:[6,8],hard:[3,6],time:[30,45],fast:1,plyo:1,wk:4,power:1},
+hyper:{name:'근비대',desc:'근육별 주 10세트 이상, 천천히 내리기 강조',sets:3,rest:60,tempo:{ecc:3,pb:1,con:1,pt:.5},load:[8,12],bw:[12,15],hard:[6,10],time:[30,45],wk:10,eff:1,ecc:1},
+endure:{name:'파워·기능',desc:'12–15회 들 무게로 6–8회만, 올릴 땐 최대한 빠르게. 러닝·걷기·균형에 도움',sets:3,rest:90,tempo:{ecc:2,pb:0,con:1,pt:0},load:[6,8],bw:[6,8],hard:[3,6],time:[30,45],fast:1,plyo:1,wk:4,power:1},
 circuit:{name:'서킷',desc:'가볍게 많이, 짧은 휴식 (근지구력)',sets:3,rest:45,tempo:{ecc:2,pb:0,con:1,pt:0},load:[12,15],bw:[15,20],hard:[8,12],time:[40,60],wk:6,eff:1}};
 /* 근육 그룹: 종목마다 주동근 1세트, 보조근 0.5세트로 셈 */
 const MGN={chest:'가슴',back:'등',shoulders:'어깨',arms:'팔',quads:'앞허벅지',glutes:'엉덩이·뒤허벅지',core:'코어'};
@@ -229,7 +231,10 @@ function cleanS(o){o=o&&typeof o==='object'?o:{};const r=Object.assign({},DEF);
   for(const k of['db','kb'])r[k]=Array.isArray(o[k])?[...new Set(o[k].map(Number).filter(x=>x>0&&x<200))].sort((a,b)=>a-b):DEF[k].slice();
   r.custom=(Array.isArray(o.custom)?o.custom:[]).map(x=>String(x).trim().slice(0,20)).filter(Boolean).slice(0,12);if(!r.eq.bench)r.eq.incline=false;r.theme=['auto','light','dark'].includes(o.theme)?o.theme:'auto';r.sound=o.sound!==false;r.vibe=o.vibe!==false;
   r.mute=o.mute===true;r.tempoSnd=o.tempoSnd===true;r.voice=o.voice===true;r.silentOK=o.silentOK===true;r.vol=['lo','mid','hi'].includes(o.vol)?o.vol:'mid';
-  r.voiceURI=typeof o.voiceURI==='string'?o.voiceURI.slice(0,200):'';r.vrate=['slow','mid','fast'].includes(o.vrate)?o.vrate:'mid';return r}
+  r.voiceURI=typeof o.voiceURI==='string'?o.voiceURI.slice(0,200):'';r.vrate=['slow','mid','fast'].includes(o.vrate)?o.vrate:'mid';
+  /* 휴식 길이 배수, 종목별로 ±15초 조절해 온 값(초) */
+  r.restMul=[.7,1,1.3].includes(o.restMul)?o.restMul:1;r.radj={};
+  if(o.radj&&typeof o.radj==='object')for(const k of Object.keys(o.radj))if(own(EX,k)){const v=Math.round(num(o.radj[k],0,-90,90)/5)*5;if(v)r.radj[k]=v}return r}
 function cleanH(a){return(Array.isArray(a)?a:[]).filter(h=>h&&typeof h==='object'&&Array.isArray(h.items)&&!isNaN(new Date(h.date))).map(h=>({
   date:new Date(h.date).toISOString(),split:own(SPLIT,h.split)?h.split:'full',goal:own(GOALS,h.goal)?h.goal:undefined,minutes:num(h.minutes,30,1,600),dur:num(h.dur,0,0,86400),vol:num(h.vol,0,0,1e7),sets:num(h.sets,0,0,999),
   items:h.items.filter(x=>x&&own(EX,x.id)).map(x=>({id:x.id,name:String(x.name||EX[x.id].name),load:own(LOADNAME,x.load)?x.load:null,w:x.w==null?null:num(x.w,null,0,500),tsec:x.tsec==null?undefined:num(x.tsec,undefined,5,600),
@@ -639,11 +644,15 @@ function makeItem(ex,load,minutes){
   const G=GOALS[S.goal],isT=ex.mode==='time';
   const range=ex.rr||(isT?G.time:load?G.load:(ex.hard?G.hard:G.bw));
   let sets=minutes<=10?2:minutes<=20?Math.min(G.sets,3):G.sets;if(isMinor(ex)||ex.cats.includes('plyo'))sets=Math.min(sets,3);
-  let rest=isMinor(ex)?Math.min(G.rest,45):G.rest;
-  if(G.fast&&!isMinor(ex)&&!ex.ballistic)rest+=30;
+  /* 휴식: ACSM 2026은 휴식 길이가 결과에 큰 차이가 없다고 봄 → 짧게 잡고 그 시간에 세트를 더 넣음.
+     작은 운동 30초, 한쪽씩 하는 큰 운동은 최소 45초(한쪽 하는 동안 반대쪽이 쉼), 점프 90초.
+     그 위에 설정의 휴식 길이(짧게 0.7·보통 1·길게 1.3)와 이 종목에서 ±15초로 조절해 온 값을 반영 */
+  let rest=isMinor(ex)?Math.min(G.rest,30):G.rest;
   if(ex.cats.includes('plyo'))rest=90;
-  if(ex.uni&&!isMinor(ex))rest=Math.max(rest,60);
-  if(minutes<=10)rest=Math.max(30,Math.round(rest*.5/5)*5);
+  if(ex.uni&&!isMinor(ex))rest=Math.max(rest,45);
+  rest=rest*S.restMul+(S.radj[ex.id]||0);
+  rest=Math.min(240,Math.max(20,Math.round(rest/5)*5));
+  if(minutes<=10)rest=Math.max(20,Math.round(rest*.5/5)*5);
   const key=ex.id+(load?':'+load:'')+':'+S.goal,old=L[ex.id+(load?':'+load:'')],last=L[key]||(old?Object.assign({},old,{hit:false}):null),list=load?S[load]:null;
   let w=null,sug=null;
   if(load){w=last&&last.w!=null?nearest(list,last.w):list[Math.round((list.length-1)*(ex.st??.35))];
@@ -668,7 +677,7 @@ function makeItem(ex,load,minutes){
     sug={kind:'info',text:`가진 ${LOADNAME[load]} 중 가장 무거운데도 8회 넘게 들 수 있어요. 근력용으로는 가벼운 무게예요(1RM 80% 미만). 한쪽씩 하는 종목·내리기 4초로 바꾸거나, 목표를 근비대로 바꾸는 게 더 맞아요.`};
   if(!last&&ex.first)sug={kind:'info',text:ex.first};
   /* 짝 운동일 때 쉬는 시간: 다른 근육을 쓰는 사이 쉬므로 절반 */
-  const prest=Math.max(30,Math.round(rest/2/5)*5);
+  const prest=Math.max(20,Math.round(rest/2/5)*5);
   return{id:ex.id,load,key,sets,lo:range[0],hi:range[1],tsec,rest,prest,w,log:[],sug,last}}
 function est(it,q){const ex=EX[it.id],G=GOALS[S.goal];let work;
   if(ex.mode==='time')work=it.tsec;else{const rep=ex.ballistic?(ex.cats.includes('plyo')?2:1.8):buildSeq(ex,G).reduce((a,q)=>a+q[2],0);work=rep*(it.lo+it.hi)/2+5}
@@ -847,7 +856,8 @@ function vSession(){const s=state.sess;if(s.detail!=null&&s.items[s.detail])retu
     const effp=lr?`<div class="effbox${effN<6&&lr.e==null?' hl':''}"><div class="sub" style="color:var(--rest-ink)">방금 세트, 몇 개 더 할 수 있었나요?</div><div class="effp" role="group" aria-label="남은 힘">${['0 (한계)','1–2개','3–4개','5개+'].map((t,k)=>`<button data-act="eff" data-v="${k}" aria-pressed="${lr.e===k}"${lr.e==null&&k===1?' class="def"':''}>${t}</button>`).join('')}</div>
       <div class="sub" style="color:var(--rest-ink);opacity:.8;margin-top:4px">${lr.e==null?'안 고르면 1–2개로 볼게요. ':''}${GOALS[S.goal].power?'파워는 지치기 전에 끝내요. 여유가 있어도 괜찮아요.':'1–3개 남기는 정도가 딱 좋아요. 끝까지 갈 필요는 없어요.'}</div></div>`:'';
     return head+`<div class="sess"><div class="colA"><section class="rest" aria-label="휴식"><h3>${mate?'짝 운동으로 · 휴식':'휴식'}</h3>${ring()}
-    <div class="next">다음 ${nxt} · <span class="num">${det}</span></div>${effp}
+    <div class="next">다음 ${nxt} · <span class="num">${det}</span></div>${s.ecut?`<div class="sub" style="color:var(--rest-ink);margin-top:4px">여유가 있어서 휴식을 ${s.ecut}초 줄였어요</div>`:''}
+    <div class="readyhint" aria-hidden="true">다 채울 필요 없어요. 준비되면 바로 시작해도 돼요</div>${effp}
     <div class="row" style="margin-top:14px"><button class="btn ghost" data-act="rest-" aria-label="휴식 15초 줄이기">−15초</button><button class="btn ghost" data-act="rest+" aria-label="휴식 15초 늘리기">+15초</button></div>
     <div style="margin-top:10px"><button class="btn go" data-act="rest-skip">바로 시작</button></div></section></div>
     <div class="colB">${figSec(nx,true,mate?'짝 운동':s.nextEx?'다음 종목':'이어서')}${howBtn(s.nextEx?s.nx:s.i,'다음 종목이 처음이에요')}
@@ -907,9 +917,12 @@ function delRec(date){const i=H.findIndex(x=>x.date===date);if(i<0)return null;c
 function vSettings(){const G=GOALS[S.goal];
   return `<header class="top"><h1 tabindex="-1">설정</h1></header>
   <section class="card"><h3>목표</h3><div class="seg two" role="group" aria-label="목표">${Object.entries(GOALS).map(([k,g])=>`<button data-act="goal" data-v="${k}" aria-pressed="${S.goal===k}">${g.name}</button>`).join('')}</div>
-  <div class="sub" style="margin-top:8px">${esc(G.desc)}<br>무게 운동 ${G.load.join('–')}회 · 휴식 ${G.rest}초~ · ${G.ecc?`내리기 ${G.tempo.ecc}초`:G.power?'올리기는 최대한 빠르게':'통제하며 내리기'} · 근육별 주 ${G.wk}세트${G.plyo?' · 하체 날 점프 운동 포함':''}</div>
+  <div class="sub" style="margin-top:8px">${esc(G.desc)}<br>무게 운동 ${G.load.join('–')}회 · 휴식 ${Math.round(G.rest*S.restMul/5)*5}초 · ${G.ecc?`내리기 ${G.tempo.ecc}초`:G.power?'올리기는 최대한 빠르게':'통제하며 내리기'} · 근육별 주 ${G.wk}세트${G.plyo?' · 하체 날 점프 운동 포함':''}</div>
   <h3 style="margin-top:16px">주간 목표</h3><div class="seg" role="group" aria-label="주간 목표">${[2,3,4].map(n=>`<button data-act="weekly" data-v="${n}" aria-pressed="${S.weekly===n}">주 ${n}회</button>`).join('')}</div>
   <div class="sub" style="margin-top:6px">${S.weekly===2?'주 2회는 매번 전신으로 짜요.':S.weekly===3?'상체 → 하체 → 전신 순서로 짜요.':'상체와 하체를 번갈아 짜요.'} 근육마다 주 2회 이상 하게 돼요.</div>${wkAdvice()?`<div class="sub" style="margin-top:6px;color:var(--acc)">${esc(wkAdvice())}</div>`:''}
+  <h3 style="margin-top:16px">휴식 길이</h3><div class="seg" role="group" aria-label="휴식 길이">${[[.7,'짧게'],[1,'보통'],[1.3,'길게']].map(([k,n])=>`<button data-act="restMul" data-v="${k}" aria-pressed="${S.restMul===k}">${n}</button>`).join('')}</div>
+  <div class="sub" style="margin-top:6px">휴식 길이는 결과에 큰 차이가 없어요. 짧게 쉬면 같은 시간에 세트를 더 넣을 수 있어요. 쉬는 중에 ±15초로 조절하면 종목마다 기억해서 다음부터 반영해요.</div>
+  ${Object.keys(S.radj).length?`<div class="row between" style="margin-top:6px"><span class="sub">종목별로 조절한 휴식 ${Object.keys(S.radj).length}개</span><button class="btn small ghost" data-act="radjReset">처음대로</button></div>`:''}
   <details style="margin-top:12px"><summary class="sub">이 앱이 따르는 기준 (ACSM 2026)</summary><ul class="sub" style="margin:8px 0 0;padding-left:18px;line-height:1.6">
     <li>건강한 성인은 주 2회 이상, 모든 큰 근육을, 힘들게 하기. 정해진 처방보다 꾸준히 하는 게 더 중요해요.</li>
     <li>근력: 무겁게(1RM 80% 이상 ≈ 8회 이하), 운동당 2–3세트, 그날 처음에, 끝까지 다 내리는 전체 가동범위.</li>
@@ -1001,6 +1014,8 @@ function logSet(entry){const s=state.sess,it=cur();it.log.push(entry);it.w=s.inW
   const n=nextIdx(s);if(n<0){finish();return}
   s.nx=n;s.nextEx=n!==s.i;
   const rest=s.nextEx&&it.grp!=null&&s.items[n].grp===it.grp?it.prest:it.rest;
+  /* ri: 이 휴식이 어느 종목 세트 뒤인지, adj: 이번 휴식에서 ±15초로 바꾼 합, ecut: 여유가 많아 줄인 초 */
+  s.ri=s.i;s.rmate=rest===it.prest&&rest!==it.rest;s.adj=0;s.ecut=0;
   s.phase='rest';s.restLen=rest;s.tEnd=Date.now()+rest*1000;s.lastSec=null;guard();buzz(60);cue('rest');
   say(`${PRAISE[Math.floor(Math.random()*PRAISE.length)]}. ${durSay(rest)} 쉬어요`+(s.nextEx?`. 다음은 ${sayName(s.items[n].id)}`:''),VD());
   announce(`${it.log.length}세트 완료, 휴식 ${rest}초`);render();window.scrollTo(0,0)}
@@ -1008,16 +1023,22 @@ function toReady(){const s=state.sess,it=cur(),sw=s.sw;s.sw=false;s.phase='ready
   const last=s.set===it.sets-1&&it.sets>1;
   say(s.set===0?`${sayName(it.id)}, 시작!`:sw?`${sayName(it.id)}, ${last?'마지막 세트':s.set+1+'세트'}, 시작!`:last?'마지막 세트, 시작!':`${s.set+1}세트, 시작!`,VD());
   announce(`${EX[it.id].name} ${s.set+1}세트 시작`);render();window.scrollTo({top:0,behavior:reduce?'auto':'smooth'})}
-function endRest(){const s=state.sess;if(s.nextEx){s.i=s.nx;s.set=cur().log.length;s.nextEx=false;s.sw=true}s.lastRef=null;toReady()}
+/* 휴식을 ±15초로 바꾼 만큼 종목에 쌓아 둠(짝 휴식은 절반 길이라 2배로 환산). 운동을 마치면 설정에 반영 */
+function noteAdj(s){const it=s.ri!=null&&s.items[s.ri];if(it){it.ra=(it.ra||0)+(s.adj||0)*(s.rmate?2:1);it.rn=(it.rn||0)+1}s.ri=null;s.adj=0}
+function endRest(){const s=state.sess;noteAdj(s);if(s.nextEx){s.i=s.nx;s.set=cur().log.length;s.nextEx=false;s.sw=true}s.lastRef=null;toReady()}
 function skipEx(){const s=state.sess;if(!s)return;
   if(s.phase==='rest'&&s.nextEx)s.items[s.nx].skip=true;else cur().skip=true;
   const n=nextIdx(s);if(n<0){finish();return}
   /* 쉬는 중에 건너뛰면 휴식은 이어 가고 다음 종목만 바꿈. 짝이 빠졌으면 반값 휴식 대신 원래 휴식으로 */
   if(s.phase==='rest'){const it=cur(),mate=n!==s.i&&it.grp!=null&&s.items[n].grp===it.grp,rest=mate?it.prest:it.rest;
-    s.tEnd=Math.max(Date.now()+1000,s.tEnd+(rest-s.restLen)*1000);s.restLen=rest;s.nx=n;s.nextEx=n!==s.i;s.lastSec=null;
+    const base=rest-(s.ecut||0);s.tEnd=Math.max(Date.now()+1000,s.tEnd+(base-s.restLen)*1000);s.restLen=base;s.rmate=mate;s.nx=n;s.nextEx=n!==s.i;s.lastSec=null;
     render();announce(`다음은 ${EX[s.items[n].id].name}, 휴식 ${rest}초`);return}
   s.i=n;s.set=cur().log.length;s.nextEx=false;s.lastRef=null;s.phase='ready';s.phaseT=Date.now();prepInputs();guard();render();window.scrollTo(0,0)}
 function finish(){const s=state.sess;if(!s)return;document.querySelectorAll('.modal').forEach(m=>m.remove());wake(false);
+  /* 이번에 휴식을 평균 몇 초 바꿨는지의 절반을 다음 기본 휴식에 반영(종목별, −90~+90초) */
+  if(s.phase==='rest')noteAdj(s);let ch=false;
+  s.items.forEach(it=>{if(!it.rn||!it.ra)return;const o=S.radj[it.id]||0,nv=Math.max(-90,Math.min(90,Math.round((o+it.ra/it.rn*.5)/5)*5));
+    if(nv!==o){if(nv)S.radj[it.id]=nv;else delete S.radj[it.id];ch=true}});if(ch)saveS();
   const items=s.items.map(it=>{const ex=EX[it.id],isT=ex.mode==='time';const reps=it.log.filter(l=>l.r!=null).map(l=>l.r),secs=it.log.filter(l=>l.s!=null).map(l=>l.s);
     const hit=it.log.length>=it.sets&&it.log.every(l=>l.w===it.log[0].w)&&(isT?secs.every(x=>x>=it.tsec):reps.every(r=>r>=it.hi));
     if(it.log.length)L[it.key]={w:it.load?it.log[it.log.length-1].w:null,reps,secs,s:isT?it.tsec:null,hit,date:new Date().toISOString(),eff:it.log.map(l=>l.e??null)};
@@ -1031,7 +1052,9 @@ setInterval(()=>{const s=state.sess;if(!s||state.view!=='session')return;
   const el=$('#elapsed');if(el)el.textContent=fmt((Date.now()-s.start)/1000);
   if(s.phase==='rest'||s.phase==='work'||s.phase==='warm'){const rem=(s.tEnd-Date.now())/1000,sec=Math.ceil(rem);
     const cd=$('#cd');if(cd)cd.textContent=fmt(Math.max(0,rem));
-    if(s.phase!=='work'){const r=$('#rring');if(r)r.setAttribute('stroke-dashoffset',(276.5*(1-Math.max(0,rem)/s.restLen)).toFixed(1));const rc=$('.rest');if(rc)rc.classList.toggle('ending',rem<=3.5)}
+    if(s.phase!=='work'){const r=$('#rring');if(r)r.setAttribute('stroke-dashoffset',(276.5*(1-Math.max(0,rem)/s.restLen)).toFixed(1));const rc=$('.rest');if(rc){rc.classList.toggle('ending',rem<=3.5);
+      /* 30초 쉬고 나면 "바로 시작해도 돼요" (휴식이 45초 이상일 때만) */
+      if(s.phase==='rest')rc.classList.toggle('ready',s.restLen>=45&&s.restLen-rem>=30&&rem>3.5)}}
     const counting=!(s.phase==='warm'&&s.warmDone);
     if(sec!==s.lastSec){
       if(counting&&sec<=3&&sec>=1){if(S.voice&&!S.mute)say(['','하나','둘','셋'][sec]);else cue('count')}
@@ -1078,8 +1101,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   case'set-done':logSet({w:cur().load?s.inW:null,r:s.inR});return;
   case'work-go':s.phase='work';s.phaseT=Date.now();s.tEnd=Date.now()+cur().tsec*1000;s.lastSec=null;guard();cue('start');say('시작!',VD());break;
   case'work-stop':logSet({w:cur().load?s.inW:null,s:Math.max(1,Math.min(cur().tsec,Math.round(cur().tsec-(s.tEnd-Date.now())/1000)))});return;
-  case'rest+':s.tEnd+=15000;s.restLen+=15;break;
-  case'rest-':s.tEnd=Math.max(Date.now()+1000,s.tEnd-15000);break;
+  case'rest+':s.tEnd+=15000;s.restLen+=15;s.adj=(s.adj||0)+15;break;
+  case'rest-':s.tEnd=Math.max(Date.now()+1000,s.tEnd-15000);s.adj=(s.adj||0)-15;break;
   case'rest-skip':endRest();return;
   case'w+':case'w-':{const it=cur(),list=S[it.load],i=list.indexOf(nearest(list,s.inW));s.inW=list[Math.max(0,Math.min(list.length-1,i+(a==='w+'?1:-1)))];break}
   case'r+':s.inR=Math.min(99,s.inR+1);break;
@@ -1098,13 +1121,18 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   case'end':ask('운동을 끝낼까요? 지금까지 한 세트는 저장돼요.','끝내기',finish);return;
   case'goal':S.goal=v;saveS();break;
   case'weekly':S.weekly=+v;saveS();break;
+  case'restMul':S.restMul=+v;saveS();break;
+  case'radjReset':S.radj={};saveS();toast('종목별 휴식 조절을 지웠어요');break;
   case'eq':S.eq[v]=!S.eq[v];if(v==='bench'&&!S.eq.bench)S.eq.incline=false;state.today[v]=S.eq[v];if(v==='db'||v==='kb')state.loadMode=defLoad();saveS();break;
   case'save-w':{const p=id=>[...new Set(($(id).value.match(/\d+(\.\d+)?/g)||[]).map(Number).filter(x=>x>0&&x<200))].sort((x,y)=>x-y);
     const d=$('#dbw')?p('#dbw'):S.db,k=$('#kbw')?p('#kbw'):S.kb;if(!d.length&&S.eq.db){toast('아령 무게를 하나 이상 넣어주세요');return}if(!k.length&&S.eq.kb){toast('케틀벨 무게를 하나 이상 넣어주세요');return}
     S.db=d;S.kb=k;saveS();toast('무게를 저장했어요');break}
   case'sound':S.sound=!S.sound;saveS();if(S.sound)cue('start');break;
   case'mute':S.mute=!S.mute;saveS();if(S.mute){try{speechSynthesis.cancel()}catch(e){}}else cue('start');announce(S.mute?'소리 꺼짐':'소리 켜짐');break;
-  case'eff':{const r=s&&s.lastRef,l=r&&s.items[r[0]]&&s.items[r[0]].log[r[1]];if(l){const k=+v;l.e=l.e===k?undefined:k}break}
+  case'eff':{const r=s&&s.lastRef,l=r&&s.items[r[0]]&&s.items[r[0]].log[r[1]];if(l){const k=+v;l.e=l.e===k?undefined:k;
+    /* 3개 이상 남았으면 이번 휴식 15초 줄이기(최소 20초). 다른 값으로 바꾸면 되돌림 */
+    if(s.phase==='rest'){const base=s.restLen+(s.ecut||0),want=l.e>=2&&base-15>=20?15:0,d=want-(s.ecut||0);
+      if(d){s.tEnd=Math.max(Date.now()+1000,s.tEnd-d*1000);s.restLen=base-want;s.ecut=want}}}break}
   case'quick':S.quick=!S.quick;saveS();break;
   case'tempoSnd':S.tempoSnd=!S.tempoSnd;saveS();if(S.tempoSnd){cue('low','tempo');setTimeout(()=>cue('hold','tempo'),350);setTimeout(()=>cue('high','tempo'),600)}break;
   case'voice':S.voice=!S.voice;saveS();if(S.voice){loadVoices();say('음성 안내를 켰어요')}else{try{speechSynthesis.cancel()}catch(e){}}break;
