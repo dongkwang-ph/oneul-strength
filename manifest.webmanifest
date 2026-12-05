@@ -1,0 +1,14 @@
+{
+  "name": "오늘의 근력",
+  "short_name": "오늘의 근력",
+  "description": "도구에 맞춰 짜 주는 홈트레이닝 근력 루틴",
+  "lang": "ko",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f3f4f1",
+  "theme_color": "#f3f4f1",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
