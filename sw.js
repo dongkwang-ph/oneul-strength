@@ -2,7 +2,7 @@
    - 앱 파일(같은 주소): 네트워크 먼저(HTTP 캐시도 건너뜀), 안 되면 저장본 → 배포하면 바로 새 버전
    - 글꼴 등 외부 파일: 저장본 먼저, 뒤에서 새로 받기
    앱을 고쳐 배포하면 아래 버전과 index.html의 APP_VER를 함께 올리세요. */
-const C = 'oneul-v10';
+const C = 'oneul-v11';
 const NET_TIMEOUT = 4000; /* 네트워크가 이보다 늦으면 저장본으로 */
 
 self.addEventListener('install', () => self.skipWaiting());
