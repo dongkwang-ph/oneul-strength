@@ -143,6 +143,8 @@ nav.tabs svg{display:block;margin:0 auto 2px;width:22px;height:22px}
 textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
 .hist{padding:12px 0;border-top:1px solid var(--line)}
 .hist:first-child{border-top:0}
+.hbtn{display:block;width:100%;text-align:left;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer}
+.sets{margin:8px 0 0;padding-left:22px;display:grid;gap:4px}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:20px;z-index:20}
 .modal .card{max-width:400px;width:100%}
 .toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 64px);transform:translateX(-50%);background:var(--ink);color:var(--card);padding:8px 8px 8px 16px;border-radius:12px;font-size:15px;z-index:30;max-width:92vw;display:flex;align-items:center;gap:12px}
@@ -176,7 +178,7 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:13p
 {
 /* ---------- 저장 ---------- */
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
-const APP_VER='2026.12.05-5';/* 배포할 때 sw.js의 캐시 이름과 함께 올림 */
+const APP_VER='2026.12.05-6';/* 배포할 때 sw.js의 캐시 이름과 함께 올림 */
 const K={S:'swa1.settings',H:'swa1.history',L:'swa1.last',X:'swa1.sess'};
 const DEF={theme:'auto',goal:'hyper',weekly:3,minutes:30,eq:{mat:true,bench:false,incline:false,bar:false,dip:false,db:true,kb:false,band:false,box:false,trx:false},custom:[],db:[2,4,6,8,10,12,14,16,18,20],kb:[8,12,16],sound:true,vibe:true,mute:false,tempoSnd:false,voice:false,silentOK:false,vol:'mid',voiceURI:'',vrate:'mid'};
 let S,H,L;
@@ -207,8 +209,8 @@ function cleanS(o){o=o&&typeof o==='object'?o:{};const r=Object.assign({},DEF);
   r.mute=o.mute===true;r.tempoSnd=o.tempoSnd===true;r.voice=o.voice===true;r.silentOK=o.silentOK===true;r.vol=['lo','mid','hi'].includes(o.vol)?o.vol:'mid';
   r.voiceURI=typeof o.voiceURI==='string'?o.voiceURI.slice(0,200):'';r.vrate=['slow','mid','fast'].includes(o.vrate)?o.vrate:'mid';return r}
 function cleanH(a){return(Array.isArray(a)?a:[]).filter(h=>h&&typeof h==='object'&&Array.isArray(h.items)&&!isNaN(new Date(h.date))).map(h=>({
-  date:new Date(h.date).toISOString(),split:own(SPLIT,h.split)?h.split:'full',minutes:num(h.minutes,30,1,600),dur:num(h.dur,0,0,86400),vol:num(h.vol,0,0,1e7),sets:num(h.sets,0,0,999),
-  items:h.items.filter(x=>x&&own(EX,x.id)).map(x=>({id:x.id,name:String(x.name||EX[x.id].name),load:own(LOADNAME,x.load)?x.load:null,w:x.w==null?null:num(x.w,null,0,500),
+  date:new Date(h.date).toISOString(),split:own(SPLIT,h.split)?h.split:'full',goal:own(GOALS,h.goal)?h.goal:undefined,minutes:num(h.minutes,30,1,600),dur:num(h.dur,0,0,86400),vol:num(h.vol,0,0,1e7),sets:num(h.sets,0,0,999),
+  items:h.items.filter(x=>x&&own(EX,x.id)).map(x=>({id:x.id,name:String(x.name||EX[x.id].name),load:own(LOADNAME,x.load)?x.load:null,w:x.w==null?null:num(x.w,null,0,500),tsec:x.tsec==null?undefined:num(x.tsec,undefined,5,600),
     log:(Array.isArray(x.log)?x.log:[]).filter(l=>l&&typeof l==='object').map(l=>({w:l.w==null?null:num(l.w,null,0,500),r:l.r==null?undefined:num(l.r,0,0,999),s:l.s==null?undefined:num(l.s,0,0,3600)})),hit:!!x.hit}))}))}
 function cleanL(o){const r={};if(o&&typeof o==='object'&&!Array.isArray(o))for(const k of Object.keys(o)){const v=o[k];if(!v||typeof v!=='object'||!own(EX,k.split(':')[0]))continue;
   r[k]={w:v.w==null?null:num(v.w,null,0,500),reps:arrN(v.reps),secs:arrN(v.secs),s:v.s==null?null:num(v.s,null,5,600),hit:!!v.hit,date:String(v.date||'')}}return r}
@@ -743,8 +745,27 @@ function vDone(){const d=state.done,wc=weekCount();
 function vHistory(){
   if(!H.length)return `<header class="top"><h1 tabindex="-1">기록</h1></header><div class="card empty">아직 기록이 없어요.<br>첫 운동을 마치면 여기에 쌓여요.</div>`;
   return `<header class="top"><div><h1 tabindex="-1">기록</h1><div class="sub num">총 ${H.length}회 · 이번 주 ${weekCount()}회</div></div></header>
-  <section class="card"><ul class="list">${H.slice().reverse().map(h=>`<li class="hist"><div class="row between"><b>${new Date(h.date).toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'short'})} · ${esc(SPLIT[h.split]||'')}</b><span class="sub num">${durTxt(h.dur)}</span></div>
-  <div class="sub">${h.items.map(x=>esc(x.name)+(x.w!=null?' '+wfmt(x.w):'')).join(' · ')}</div>${h.vol?`<div class="sub num">볼륨 ${Math.round(h.vol).toLocaleString()}kg</div>`:''}</li>`).join('')}</ul></section>`}
+  <section class="card"><ul class="list">${H.slice().reverse().map(h=>`<li class="hist"><button type="button" class="hbtn" data-act="hopen" data-v="${esc(h.date)}"><div class="row between"><b>${hDate(h)} · ${esc(SPLIT[h.split]||'')}</b><span class="sub num">${durTxt(h.dur)} ›</span></div>
+  <div class="sub">${h.items.map(x=>esc(x.name)+(x.w!=null?' '+wfmt(x.w):'')).join(' · ')}</div>${h.vol?`<div class="sub num">볼륨 ${Math.round(h.vol).toLocaleString()}kg</div>`:''}</button></li>`).join('')}</ul></section>
+  <div class="sub" style="margin:10px 4px">기록을 누르면 세트별 내용을 보고 지울 수 있어요.</div>`}
+const hDate=h=>new Date(h.date).toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'short'});
+function vHistD(){const h=H.find(x=>x.date===state.hdate);if(!h){state.view='history';return vHistory()}
+  const t=new Date(h.date).toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'});
+  return `<header class="top"><button class="icon" data-act="hback">← 기록</button></header>
+  <h1 tabindex="-1" style="margin:4px 0 2px">${hDate(h)}</h1><div class="sub num">${t} 시작 · ${esc(SPLIT[h.split]||'')} · ${durTxt(h.dur)} · ${h.sets}세트${h.vol?` · 볼륨 ${Math.round(h.vol).toLocaleString()}kg`:''}${h.goal&&GOALS[h.goal]?` · ${esc(GOALS[h.goal].name)}`:''}</div>
+  ${h.items.map(x=>`<section class="card"><div class="row between"><b>${esc(x.name)}</b>${x.hit?'<span class="pill">목표 달성</span>':''}</div>
+    <ol class="sets">${x.log.map(l=>`<li class="num">${l.w!=null?wfmt(l.w)+' × ':''}${l.r!=null?l.r+'회':l.s!=null?l.s+'초':''}</li>`).join('')}</ol></section>`).join('')}
+  <div style="margin-top:16px"><button class="btn ghost danger" data-act="hdel">이 기록 지우기</button></div>
+  <div class="sub" style="margin-top:8px">지우면 다음 운동의 무게·횟수 제안도 남은 기록 기준으로 다시 계산해요.</div>`}
+/* 기록 하나를 지우고, 그 기록에서 나온 "지난번" 값을 남은 기록 중 가장 최근 것으로 되돌림 */
+function delRec(date){const i=H.findIndex(x=>x.date===date);if(i<0)return null;const h=H[i],prevL=JSON.parse(JSON.stringify(L));H.splice(i,1);
+  const t=new Date(h.date).getTime();
+  for(const k of Object.keys(L)){const v=L[k],p=k.split(':'),id=p[0],load=own(LOADNAME,p[1])?p[1]:null,goal=p[p.length-1];
+    if(!h.items.some(x=>x.id===id&&(x.load||null)===load)||Math.abs(new Date(v.date).getTime()-t)>120000)continue;
+    let src=null;for(let j=H.length-1;j>=0&&!src;j--){if(H[j].goal&&own(GOALS,goal)&&H[j].goal!==goal)continue;const x=H[j].items.find(x=>x.id===id&&(x.load||null)===load);if(x)src=[H[j],x]}
+    if(!src){delete L[k];continue}const[r,x]=src,reps=x.log.filter(l=>l.r!=null).map(l=>l.r),secs=x.log.filter(l=>l.s!=null).map(l=>l.s);
+    L[k]={w:load?x.w:null,reps,secs,s:EX[id].mode==='time'?(x.tsec||(secs.length?Math.max(...secs):null)):null,hit:!!x.hit,date:r.date}}
+  saveH();saveL();return{i,h,prevL}}
 
 /* ---------- 화면: 설정 ---------- */
 function vSettings(){const G=GOALS[S.goal];
@@ -807,13 +828,13 @@ let lastKey='';
 function render(){
   if(state.sess)store.set(K.X,state.sess);else store.del(K.X);
   const v=state.view,app=$('#app');
-  app.innerHTML=v==='home'?vHome():v==='plan'?vPlan():v==='session'?vSession():v==='done'?vDone():v==='history'?vHistory():v==='learn'?vLearn():v==='learnd'?vLearnD():vSettings();
+  app.innerHTML=v==='home'?vHome():v==='plan'?vPlan():v==='session'?vSession():v==='done'?vDone():v==='history'?vHistory():v==='histd'?vHistD():v==='learn'?vLearn():v==='learnd'?vLearnD():vSettings();
   app.classList.toggle('insess',v==='session');app.classList.toggle('wide',v==='session'||v==='learnd');
   const tabs=$('#tabs');tabs.style.display=v==='session'?'none':'flex';
-  const tv=v==='plan'||v==='done'?'home':v==='learnd'?'learn':v;
+  const tv=v==='plan'||v==='done'?'home':v==='learnd'?'learn':v==='histd'?'history':v;
   tabs.innerHTML=TABS.map(([k,n,d])=>`<button data-act="tab" data-v="${k}" ${tv===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>${n}</button>`).join('');
   mountFigs();
-  const key=v+(v==='learnd'?state.lid:'')+(state.sess?':'+state.sess.i+':'+state.sess.phase+':'+state.sess.detail+':'+state.sess.wdetail+':'+!!state.sess.warmDone:'');
+  const key=v+(v==='learnd'?state.lid:'')+(v==='histd'?state.hdate:'')+(state.sess?':'+state.sess.i+':'+state.sess.phase+':'+state.sess.detail+':'+state.sess.wdetail+':'+!!state.sess.warmDone:'');
   if(key!==lastKey){lastKey=key;const h=app.querySelector('h1[tabindex],h2[tabindex]');if(h&&document.activeElement&&!document.activeElement.closest('.modal'))h.focus({preventScroll:true})}}
 
 /* ---------- 운동 진행 ---------- */
@@ -838,10 +859,10 @@ function finish(){const s=state.sess;if(!s)return;document.querySelectorAll('.mo
   const items=s.items.map(it=>{const ex=EX[it.id],isT=ex.mode==='time';const reps=it.log.filter(l=>l.r!=null).map(l=>l.r),secs=it.log.filter(l=>l.s!=null).map(l=>l.s);
     const hit=it.log.length>=it.sets&&it.log.every(l=>l.w===it.log[0].w)&&(isT?secs.every(x=>x>=it.tsec):reps.every(r=>r>=it.hi));
     if(it.log.length)L[it.key]={w:it.load?it.log[it.log.length-1].w:null,reps,secs,s:isT?it.tsec:null,hit,date:new Date().toISOString()};
-    return{id:it.id,name:ex.name+(it.load?` (${LOADNAME[it.load]})`:''),load:it.load,w:it.load&&it.log.length?it.log[it.log.length-1].w:null,log:it.log,hit}});
+    return{id:it.id,name:ex.name+(it.load?` (${LOADNAME[it.load]})`:''),load:it.load,w:it.load&&it.log.length?it.log[it.log.length-1].w:null,tsec:isT?it.tsec:undefined,log:it.log,hit}});
   const done=items.filter(x=>x.log.length);
   const vol=done.reduce((a,x)=>{const ex=EX[x.id],mul=(ex.uni?2:1)*(ex.pair&&x.load==='db'?2:1);return a+x.log.reduce((b,l)=>b+(l.w&&l.r?l.w*l.r*mul:0),0)},0);
-  const rec={date:new Date().toISOString(),split:s.split,minutes:s.minutes,dur:(Date.now()-s.start)/1000,items:done,vol,sets:done.reduce((a,x)=>a+x.log.length,0)};
+  const rec={date:new Date().toISOString(),split:s.split,goal:S.goal,minutes:s.minutes,dur:(Date.now()-s.start)/1000,items:done,vol,sets:done.reduce((a,x)=>a+x.log.length,0)};
   if(done.length){H.push(rec);saveH();saveL();cue('done');say('운동 끝! 오늘도 수고했어요',S.sound&&!S.mute?1100:0)}
   state.done=rec;state.sess=null;state.plan=null;state.view=done.length?'done':'home';if(!done.length)toast('기록할 세트가 없어 저장하지 않았어요');render();window.scrollTo(0,0)}
 setInterval(()=>{const s=state.sess;if(!s||state.view!=='session')return;
@@ -883,6 +904,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   case'lf':state.lf=v;break;
   case'lopen':state.lid=v;state.view='learnd';window.scrollTo(0,0);break;
   case'lback':state.view='learn';break;
+  case'hopen':state.hdate=v;state.view='histd';window.scrollTo(0,0);break;
+  case'hback':state.view='history';break;
+  case'hdel':{const d=state.hdate;ask('이 운동 기록을 지울까요?','지우기',()=>{const r=delRec(d);state.view='history';render();window.scrollTo(0,0);if(!r)return;
+    toast('기록을 지웠어요','되돌리기',()=>{if(H.some(x=>x.date===r.h.date))return;H.splice(r.i,0,r.h);L=r.prevL;saveH();saveL();render()})});return}
   case'make':case'regen':{const sp=state.split==='auto'?recSplit():state.split;state.plan=genPlan(sp,S.minutes,todayEq());state.view='plan';if(a==='make')window.scrollTo(0,0);break}
   case'swap':swapItem(+v);break;
   case'drop':{const P=state.plan,i=+v,it=P.items.splice(i,1)[0];replan();render();toast(`${EX[it.id].name} 뺐어요`,'되돌리기',()=>{if(state.plan!==P||state.view!=='plan')return;P.items.splice(i,0,it);replan();render()});return}
