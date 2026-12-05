@@ -136,7 +136,10 @@ nav.tabs svg{display:block;margin:0 auto 2px;width:22px;height:22px}
 .stat strong{display:block;font-size:24px;font-variant-numeric:tabular-nums}
 .stat span{font-size:13px;color:var(--sub)}
 .field{display:block;margin-top:10px}
-.field input,textarea{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 12px;font-size:16px}
+.vbox{margin:4px 0 8px;padding:12px;border:1px solid var(--line);border-radius:12px}
+.field select{color:inherit;appearance:auto}
+.vbox summary{cursor:pointer;min-height:32px;display:flex;align-items:center}
+.field input,.field select,textarea{width:100%;min-height:48px;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px 12px;font-size:16px}
 textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
 .hist{padding:12px 0;border-top:1px solid var(--line)}
 .hist:first-child{border-top:0}
@@ -173,9 +176,9 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:13p
 {
 /* ---------- 저장 ---------- */
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
-const APP_VER='2026.12.05-4';/* 배포할 때 sw.js의 캐시 이름과 함께 올림 */
+const APP_VER='2026.12.05-5';/* 배포할 때 sw.js의 캐시 이름과 함께 올림 */
 const K={S:'swa1.settings',H:'swa1.history',L:'swa1.last',X:'swa1.sess'};
-const DEF={theme:'auto',goal:'hyper',weekly:3,minutes:30,eq:{mat:true,bench:false,incline:false,bar:false,dip:false,db:true,kb:false,band:false,box:false,trx:false},custom:[],db:[2,4,6,8,10,12,14,16,18,20],kb:[8,12,16],sound:true,vibe:true,mute:false,tempoSnd:false,voice:false,silentOK:false,vol:'mid'};
+const DEF={theme:'auto',goal:'hyper',weekly:3,minutes:30,eq:{mat:true,bench:false,incline:false,bar:false,dip:false,db:true,kb:false,band:false,box:false,trx:false},custom:[],db:[2,4,6,8,10,12,14,16,18,20],kb:[8,12,16],sound:true,vibe:true,mute:false,tempoSnd:false,voice:false,silentOK:false,vol:'mid',voiceURI:'',vrate:'mid'};
 let S,H,L;
 const saveS=()=>store.set(K.S,S),saveH=()=>store.set(K.H,H),saveL=()=>store.set(K.L,L);
 
@@ -201,7 +204,8 @@ function cleanS(o){o=o&&typeof o==='object'?o:{};const r=Object.assign({},DEF);
   r.eq={};for(const[k]of EQ)r.eq[k]=o.eq&&typeof o.eq==='object'&&own(o.eq,k)?!!o.eq[k]:DEF.eq[k];
   for(const k of['db','kb'])r[k]=Array.isArray(o[k])?[...new Set(o[k].map(Number).filter(x=>x>0&&x<200))].sort((a,b)=>a-b):DEF[k].slice();
   r.custom=(Array.isArray(o.custom)?o.custom:[]).map(x=>String(x).trim().slice(0,20)).filter(Boolean).slice(0,12);if(!r.eq.bench)r.eq.incline=false;r.theme=['auto','light','dark'].includes(o.theme)?o.theme:'auto';r.sound=o.sound!==false;r.vibe=o.vibe!==false;
-  r.mute=o.mute===true;r.tempoSnd=o.tempoSnd===true;r.voice=o.voice===true;r.silentOK=o.silentOK===true;r.vol=['lo','mid','hi'].includes(o.vol)?o.vol:'mid';return r}
+  r.mute=o.mute===true;r.tempoSnd=o.tempoSnd===true;r.voice=o.voice===true;r.silentOK=o.silentOK===true;r.vol=['lo','mid','hi'].includes(o.vol)?o.vol:'mid';
+  r.voiceURI=typeof o.voiceURI==='string'?o.voiceURI.slice(0,200):'';r.vrate=['slow','mid','fast'].includes(o.vrate)?o.vrate:'mid';return r}
 function cleanH(a){return(Array.isArray(a)?a:[]).filter(h=>h&&typeof h==='object'&&Array.isArray(h.items)&&!isNaN(new Date(h.date))).map(h=>({
   date:new Date(h.date).toISOString(),split:own(SPLIT,h.split)?h.split:'full',minutes:num(h.minutes,30,1,600),dur:num(h.dur,0,0,86400),vol:num(h.vol,0,0,1e7),sets:num(h.sets,0,0,999),
   items:h.items.filter(x=>x&&own(EX,x.id)).map(x=>({id:x.id,name:String(x.name||EX[x.id].name),load:own(LOADNAME,x.load)?x.load:null,w:x.w==null?null:num(x.w,null,0,500),
@@ -498,7 +502,9 @@ let AC=null,OUT=null;
 const VOL={lo:.35,mid:.7,hi:1};
 function audioSession(){try{if(navigator.audioSession)navigator.audioSession.type=S.silentOK?'playback':'auto'}catch(e){}}
 function audio(){try{audioSession();if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();const cp=AC.createDynamicsCompressor();OUT=AC.createGain();OUT.gain.value=VOL[S.vol];OUT.connect(cp).connect(AC.destination)}
-  if(AC.state!=='running')AC.resume()}catch(e){}}
+  if(AC.state!=='running')AC.resume()}catch(e){}
+  /* iOS는 화면을 누른 순간에 한 번 말해 둬야 나중에 타이머로도 말할 수 있음 */
+  if(S.voice&&!vUnlocked&&'speechSynthesis'in window){vUnlocked=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}}
 function setVol(){if(OUT)OUT.gain.value=VOL[S.vol]}
 function note(f,t,dur,g,type){const o=AC.createOscillator(),gn=AC.createGain();o.type=type||'sine';o.frequency.value=f;
   gn.gain.setValueAtTime(.0001,t);gn.gain.exponentialRampToValueAtTime(g,t+.008);gn.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(gn).connect(OUT);o.start(t);o.stop(t+dur+.05)}
@@ -512,7 +518,38 @@ const SND={
   done:t=>{[523,659,784,1047].forEach((f,i)=>bell(f,t+i*.13,i===3?1.4:.45,.38))},       /* 운동 완료 */
   low:t=>note(392,t,.1,.32,'triangle'),hold:t=>note(1175,t,.035,.14),high:t=>note(784,t,.1,.32,'triangle')}; /* 템포 */
 function cue(k,cat){if(S.mute||(cat==='tempo'?!S.tempoSnd:!S.sound))return;audio();if(!AC)return;try{SND[k](AC.currentTime+.02)}catch(e){}}
-function say(t){if(S.mute||!S.voice||!('speechSynthesis'in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.rate=1.05;u.volume=VOL[S.vol];speechSynthesis.speak(u)}catch(e){}}
+/* 음성: 폰에 깔린 한국어 목소리 중 가장 자연스러운 것을 고름(설정에서 직접 고를 수도 있음) */
+let VOICES=[],vUnlocked=false,sayTok=0;
+function loadVoices(){try{VOICES=speechSynthesis.getVoices().filter(v=>/^ko/i.test(v.lang))}catch(e){VOICES=[]}}
+function vScore(v){const n=(v.name+' '+v.voiceURI).toLowerCase();let s=0;
+  if(/premium|프리미엄/.test(n))s+=5;if(/enhanced|향상/.test(n))s+=4;if(/natural|neural|online/.test(n))s+=3;if(/google/.test(n))s+=2;
+  if(/yuna|유나|heami|sunhi|injoon|seoyeon|jimin|minjun/.test(n))s+=1;if(/compact/.test(n))s-=2;
+  if(/eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley|에디|플로|할머니|할아버지|리드|록코|샌디|셸리/.test(n))s-=4;if(v.localService)s+=.5;return s}
+const vSorted=()=>VOICES.slice().sort((a,b)=>vScore(b)-vScore(a));
+function pickVoice(){return VOICES.find(v=>v.voiceURI===S.voiceURI)||vSorted()[0]||null}
+if('speechSynthesis'in window){loadVoices();try{speechSynthesis.addEventListener('voiceschanged',()=>{loadVoices();if(state.view==='settings'&&!document.querySelector('.modal'))render()})}catch(e){}}
+const VRATE={slow:.9,mid:1,fast:1.12};
+const PRAISE=['좋아요','잘했어요','좋습니다','깔끔해요','훌륭해요'];
+const SAYNAME={'오버헤드 트라이셉스 익스텐션':'트라이셉스 익스텐션','TRX 로우':'티알엑스 로우','프론 Y 레이즈':'프론 와이 레이즈'};
+const sayName=id=>SAYNAME[EX[id].name]||EX[id].name;
+const durSay=x=>{const m=Math.floor(x/60),r=x%60;return m&&r?`${m}분 ${r}초`:m?`${m}분`:`${r}초`};
+/* 알림음이 울리는 중이면 끝난 뒤에 말하도록 조금 늦춤 */
+const VD=()=>S.sound&&!S.mute?550:0;
+function say(t,delay,force){if((!force&&(S.mute||!S.voice))||!('speechSynthesis'in window)||!t)return;const tok=++sayTok;
+  const go=()=>{if(tok!==sayTok)return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';const v=pickVoice();if(v)u.voice=v;u.rate=VRATE[S.vrate];u.volume=VOL[S.vol];speechSynthesis.speak(u)}catch(e){}};
+  delay?setTimeout(go,delay):go()}
+const VSAMPLE='좋아요. 1분 15초 쉬어요. 다음은 고블릿 스쿼트';
+function voiceBox(){const list=vSorted(),best=list[0],nm=v=>esc(v.name.replace(/\s*\((ko|한국어)[^)]*\)/i,''))+(v.localService===false?' (인터넷 필요)':'');
+  return`<div class="vbox">${list.length?`<label class="field" style="margin:0"><span class="sub">목소리</span><select id="vsel">
+    <option value=""${S.voiceURI&&list.some(v=>v.voiceURI===S.voiceURI)?'':' selected'}>자동 · ${nm(best)}</option>
+    ${list.map(v=>`<option value="${esc(v.voiceURI)}"${v.voiceURI===S.voiceURI?' selected':''}>${nm(v)}</option>`).join('')}</select></label>`
+    :'<div class="sub">이 기기에서 한국어 목소리를 찾지 못했어요. 기본 목소리로 말해요. 아래 방법으로 한국어 목소리를 받아 보세요.</div>'}
+  <div class="sub" style="margin:10px 0 6px">말 빠르기</div><div class="seg" role="group" aria-label="말 빠르기">${[['slow','천천히'],['mid','보통'],['fast','빠르게']].map(([k,n])=>`<button data-act="vrate" data-v="${k}" aria-pressed="${S.vrate===k}">${n}</button>`).join('')}</div>
+  <div style="margin-top:10px"><button class="btn small ghost" data-act="vtest">▶ 들어보기</button></div>
+  <details style="margin-top:10px"><summary class="sub">더 자연스러운 목소리 받는 법</summary><div class="sub" style="margin-top:6px;line-height:1.6">
+    <b>아이폰</b>: 설정 → 손쉬운 사용 → 읽기 및 말하기 → 음성 → 한국어 → <b>유나(향상됨)</b> 또는 프리미엄 목소리 받기. 받은 뒤 이 앱을 다시 열면 목록에 나와요.<br>
+    <b>안드로이드</b>: 설정 → "텍스트 음성 변환" 검색 → 기본 엔진을 <b>Google 음성 인식 및 합성</b>으로 → 톱니바퀴 → 음성 데이터 설치 → 한국어에서 마음에 드는 목소리 받기.</div></details></div>`}
+document.addEventListener('change',e=>{if(e.target.id!=='vsel')return;S.voiceURI=e.target.value;saveS();say(VSAMPLE,0,true)});
 function buzz(p){if(S.vibe&&navigator.vibrate)try{navigator.vibrate(p)}catch(e){}}
 let WL=null,wlFail=false;
 /* 화면 꺼짐 방지. 절전 모드 등으로 시스템이 풀어 버리면 운동 중일 때 다시 잡는다 */
@@ -726,9 +763,9 @@ function vSettings(){const G=GOALS[S.goal];
   <section class="card"><h3>화면 테마</h3><div class="seg" role="group" aria-label="화면 테마">${[['auto','시스템'],['light','라이트'],['dark','다크']].map(([k,n])=>`<button data-act="theme" data-v="${k}" aria-pressed="${S.theme===k}">${n}</button>`).join('')}</div></section>
   <section class="card"><h3>소리</h3>${S.mute?'<div class="sug one" style="margin-bottom:8px"><span>운동 화면에서 소리를 꺼 둔 상태예요</span><button class="btn small" data-act="mute">켜기</button></div>':''}
   ${[['sound','알림음','세트 시작·휴식 끝 3·2·1·운동 완료 신호'],['tempoSnd','템포 소리','동작이 바뀔 때마다 톡 — 내리기는 낮게, 올리기는 높게'],
-     ['voice','음성 안내','"1세트 시작", "3, 2, 1"을 휴대폰 기본 음성으로'+('speechSynthesis'in window?'':' (이 브라우저는 지원 안 함)')],
+     ['voice','음성 안내','코치처럼 "마지막 세트, 시작!", "셋, 둘, 하나", "10초 남았어요"를 말해 줘요'+('speechSynthesis'in window?'':' (이 브라우저는 지원 안 함)')],
      ['silentOK','무음 모드에서도 소리 내기','아이폰(iOS 17 이상)용. 듣던 음악 소리가 잠깐 작아질 수 있어요']]
-    .map(([k,n,d])=>`<button type="button" class="toggle" data-act="${k}" role="switch" aria-checked="${!!S[k]}"><span>${n}<br><span class="sub">${d}</span></span><span class="sw" aria-hidden="true"></span></button>`).join('')}
+    .map(([k,n,d])=>`<button type="button" class="toggle" data-act="${k}" role="switch" aria-checked="${!!S[k]}"><span>${n}<br><span class="sub">${d}</span></span><span class="sw" aria-hidden="true"></span></button>`+(k==='voice'&&S.voice&&'speechSynthesis'in window?voiceBox():'')).join('')}
   <div class="sub" style="margin:10px 0 6px">음량</div><div class="seg" role="group" aria-label="음량">${[['lo','작게'],['mid','보통'],['hi','크게']].map(([k,n])=>`<button data-act="vol" data-v="${k}" aria-pressed="${S.vol===k}">${n}</button>`).join('')}</div>
   <div class="sub" style="margin-top:8px">운동 화면 위쪽의 🔊 버튼으로 한 번에 끄고 켤 수 있어요.</div></section>
   <section class="card"><button type="button" class="toggle" data-act="vibe" role="switch" aria-checked="${S.vibe}"><span>진동<br><span class="sub">안드로이드에서만 동작해요</span></span><span class="sw" aria-hidden="true"></span></button></section>
@@ -789,10 +826,10 @@ function startSession(){audio();const P=state.plan;document.querySelectorAll('.t
 function logSet(entry){const s=state.sess,it=cur();it.log.push(entry);it.w=s.inW;s.set++;
   if(s.set>=it.sets){if(s.i>=s.items.length-1){finish();return}s.nextEx=true}else s.nextEx=false;
   s.phase='rest';s.restLen=it.rest;s.tEnd=Date.now()+it.rest*1000;s.lastSec=null;guard();buzz(60);cue('rest');
-  say(`휴식 ${it.rest}초`+(s.nextEx?`. 다음은 ${EX[s.items[s.i+1].id].name}`:''));
+  say(`${PRAISE[Math.floor(Math.random()*PRAISE.length)]}. ${durSay(it.rest)} 쉬어요`+(s.nextEx?`. 다음은 ${sayName(s.items[s.i+1].id)}`:''),VD());
   announce(`${it.log.length}세트 완료, 휴식 ${it.rest}초`);render();window.scrollTo(0,0)}
 function toReady(){const s=state.sess;s.phase='ready';s.phaseT=Date.now();prepInputs();guard();cue('start');buzz([200,80,200]);
-  say(s.set===0?`${EX[cur().id].name}, 1세트 시작`:`${s.set+1}세트 시작`);
+  say(s.set===0?`${sayName(cur().id)}, 시작!`:s.set===cur().sets-1?'마지막 세트, 시작!':`${s.set+1}세트, 시작!`,VD());
   announce(`${EX[cur().id].name} ${s.set+1}세트 시작`);render();window.scrollTo({top:0,behavior:reduce?'auto':'smooth'})}
 function endRest(){const s=state.sess;if(s.nextEx){s.i++;s.set=0;s.nextEx=false}toReady()}
 function skipEx(){const s=state.sess;if(!s)return;if(s.phase==='rest'&&s.nextEx){s.i++;s.nextEx=false}
@@ -805,7 +842,7 @@ function finish(){const s=state.sess;if(!s)return;document.querySelectorAll('.mo
   const done=items.filter(x=>x.log.length);
   const vol=done.reduce((a,x)=>{const ex=EX[x.id],mul=(ex.uni?2:1)*(ex.pair&&x.load==='db'?2:1);return a+x.log.reduce((b,l)=>b+(l.w&&l.r?l.w*l.r*mul:0),0)},0);
   const rec={date:new Date().toISOString(),split:s.split,minutes:s.minutes,dur:(Date.now()-s.start)/1000,items:done,vol,sets:done.reduce((a,x)=>a+x.log.length,0)};
-  if(done.length){H.push(rec);saveH();saveL();cue('done');say('운동 끝. 수고했어요')}
+  if(done.length){H.push(rec);saveH();saveL();cue('done');say('운동 끝! 오늘도 수고했어요',S.sound&&!S.mute?1100:0)}
   state.done=rec;state.sess=null;state.plan=null;state.view=done.length?'done':'home';if(!done.length)toast('기록할 세트가 없어 저장하지 않았어요');render();window.scrollTo(0,0)}
 setInterval(()=>{const s=state.sess;if(!s||state.view!=='session')return;
   const el=$('#elapsed');if(el)el.textContent=fmt((Date.now()-s.start)/1000);
@@ -813,10 +850,14 @@ setInterval(()=>{const s=state.sess;if(!s||state.view!=='session')return;
     const cd=$('#cd');if(cd)cd.textContent=fmt(Math.max(0,rem));
     if(s.phase!=='work'){const r=$('#rring');if(r)r.setAttribute('stroke-dashoffset',(276.5*(1-Math.max(0,rem)/s.restLen)).toFixed(1));const rc=$('.rest');if(rc)rc.classList.toggle('ending',rem<=3.5)}
     const counting=!(s.phase==='warm'&&s.warmDone);
-    if(counting&&sec!==s.lastSec&&sec<=3&&sec>=1){if(S.voice&&!S.mute)say(String(sec));else cue('count')}s.lastSec=sec;
+    if(sec!==s.lastSec){
+      if(counting&&sec<=3&&sec>=1){if(S.voice&&!S.mute)say(['','하나','둘','셋'][sec]);else cue('count')}
+      else if(s.phase==='rest'&&sec===10&&s.restLen>=30)say('10초 남았어요');
+      else if(s.phase==='work'&&cur().tsec>=20&&sec===Math.ceil(cur().tsec/2))say('절반 왔어요');
+      s.lastSec=sec}
     if(rem<=0){if(s.phase==='rest')endRest();
       /* 워밍업은 시간이 끝나도 자동으로 넘어가지 않고 시작 버튼을 기다림 */
-      else if(s.phase==='warm'){if(!s.warmDone){s.warmDone=true;cue('warm');buzz([120,60,120]);say('워밍업 끝. 준비되면 시작을 누르세요');announce('워밍업 시간이 끝났어요. 준비되면 시작을 누르세요');render()}}
+      else if(s.phase==='warm'){if(!s.warmDone){s.warmDone=true;cue('warm');buzz([120,60,120]);say('워밍업 끝! 준비되면 시작을 눌러 주세요',VD()+300);announce('워밍업 시간이 끝났어요. 준비되면 시작을 누르세요');render()}}
       else{buzz([200,80,200]);logSet({w:cur().load?s.inW:null,s:cur().tsec})}}}},200);
 
 /* ---------- 이벤트 ---------- */
@@ -848,7 +889,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   case'start':if(!state.plan||!state.plan.items.length)return;startSession();return;
   case'warm-skip':s.wdetail=null;toReady();return;
   case'set-done':logSet({w:cur().load?s.inW:null,r:s.inR});return;
-  case'work-go':s.phase='work';s.phaseT=Date.now();s.tEnd=Date.now()+cur().tsec*1000;s.lastSec=null;guard();cue('start');say('시작');break;
+  case'work-go':s.phase='work';s.phaseT=Date.now();s.tEnd=Date.now()+cur().tsec*1000;s.lastSec=null;guard();cue('start');say('시작!',VD());break;
   case'work-stop':logSet({w:cur().load?s.inW:null,s:Math.max(1,Math.min(cur().tsec,Math.round(cur().tsec-(s.tEnd-Date.now())/1000)))});return;
   case'rest+':s.tEnd+=15000;s.restLen+=15;break;
   case'rest-':s.tEnd=Math.max(Date.now()+1000,s.tEnd-15000);break;
@@ -877,7 +918,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   case'sound':S.sound=!S.sound;saveS();if(S.sound)cue('start');break;
   case'mute':S.mute=!S.mute;saveS();if(S.mute){try{speechSynthesis.cancel()}catch(e){}}else cue('start');announce(S.mute?'소리 꺼짐':'소리 켜짐');break;
   case'tempoSnd':S.tempoSnd=!S.tempoSnd;saveS();if(S.tempoSnd){cue('low','tempo');setTimeout(()=>cue('hold','tempo'),350);setTimeout(()=>cue('high','tempo'),600)}break;
-  case'voice':S.voice=!S.voice;saveS();say('음성 안내를 켰어요');break;
+  case'voice':S.voice=!S.voice;saveS();if(S.voice){loadVoices();say('음성 안내를 켰어요')}else{try{speechSynthesis.cancel()}catch(e){}}break;
+  case'vrate':S.vrate=own(VRATE,v)?v:'mid';saveS();say(VSAMPLE,0,true);break;
+  case'vtest':say(VSAMPLE,0,true);return;
   case'silentOK':S.silentOK=!S.silentOK;saveS();audioSession();break;
   case'vol':S.vol=own(VOL,v)?v:'mid';saveS();setVol();cue('start');break;
   case'vibe':S.vibe=!S.vibe;saveS();buzz(80);break;
