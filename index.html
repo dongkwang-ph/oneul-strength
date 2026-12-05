@@ -143,6 +143,7 @@ nav.tabs svg{display:block;margin:0 auto 2px;width:22px;height:22px}
 textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:13px}
 .hist{padding:12px 0;border-top:1px solid var(--line)}
 .hist:first-child{border-top:0}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center}.cmpn{grid-column:1/-1;margin-top:10px;font-weight:700;text-align:left}
 .hbtn{display:block;width:100%;text-align:left;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer}
 .sets{margin:8px 0 0;padding-left:22px;display:grid;gap:4px}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:20px;z-index:20}
@@ -178,7 +179,7 @@ textarea{min-height:120px;font-family:ui-monospace,Menlo,monospace;font-size:13p
 {
 /* ---------- 저장 ---------- */
 const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
-const APP_VER='2026.12.05-6';/* 배포할 때 sw.js의 캐시 이름과 함께 올림 */
+const APP_VER='2026.12.05-7';/* 배포할 때 sw.js의 캐시 이름과 함께 올림 */
 const K={S:'swa1.settings',H:'swa1.history',L:'swa1.last',X:'swa1.sess'};
 const DEF={theme:'auto',goal:'hyper',weekly:3,minutes:30,eq:{mat:true,bench:false,incline:false,bar:false,dip:false,db:true,kb:false,band:false,box:false,trx:false},custom:[],db:[2,4,6,8,10,12,14,16,18,20],kb:[8,12,16],sound:true,vibe:true,mute:false,tempoSnd:false,voice:false,silentOK:false,vol:'mid',voiceURI:'',vrate:'mid'};
 let S,H,L;
@@ -470,12 +471,91 @@ function makeFig(svg,ex,load){
   }
   draw(0);return{draw,svg,t0:Number(svg.dataset.t0)||0};
 }
+/* ---------- 새 그림체(시안): 굵기가 변하는 팔다리, 손·발·목, 그림자, 끝 자세 잔상, 힘쓰는 구간 근육 강조 ---------- */
+const f1=n=>n.toFixed(1);
+function capP(p,q,w1,w2){const dx=q[0]-p[0],dy=q[1]-p[1],d=Math.hypot(dx,dy)||.001,nx=-dy/d,ny=dx/d,a=w1/2,b=w2/2;
+  return`M${f1(p[0]+nx*a)} ${f1(p[1]+ny*a)}L${f1(q[0]+nx*b)} ${f1(q[1]+ny*b)}A${b} ${b} 0 0 0 ${f1(q[0]-nx*b)} ${f1(q[1]-ny*b)}L${f1(p[0]-nx*a)} ${f1(p[1]-ny*a)}A${a} ${a} 0 0 0 ${f1(p[0]+nx*a)} ${f1(p[1]+ny*a)}Z`}
+const LIMB={arm:[['sh','el',6.2,4.8],['el','ha',4.8,3.6]],leg:[['hi','kn',9,6],['kn','fo',6,4.2]]};
+function bodyD(p,ex,far){/* 팔다리 path 문자열들 */const L=[];
+  const two=(k,a,b,c)=>LIMB[k].map(([s,e,w1,w2],i)=>capP(p[i?b:a],p[i?c:b],w1,w2));
+  if(far){if(p.kn2)L.push(...two('leg','hi','kn2','fo2'));if(p.el2)L.push(...two('arm','sh','el2','ha2'))}
+  else{L.push(...two('leg','hi','kn','fo'));L.push(...two('arm','sh','el','ha'))}return L.join('')}
+function footD(p,ex){if(!(p.toe||ex.feet||ex.a.toe))return'';const T=p.toe||[p.fo[0]+8,Math.min(p.fo[1],123.5)];return capP(p.fo,T,4.4,3.4)}
+const TORF=[[0,5.5],[.15,8.5],[.4,7],[.7,4.8],[1,5]],TORB=[[1,-5.5],[.75,-4.8],[.4,-5.4],[.12,-6.2],[0,-5.8]];
+function torsoPts(p,ex){const Sh=p.sh,Hi=p.hi,tx=Hi[0]-Sh[0],ty=Hi[1]-Sh[1],tl=Math.hypot(tx,ty)||1,fx=-ty/tl*ex.fr,fy=tx/tl*ex.fr;
+  return{pts:TORF.concat(TORB).map(([u,v])=>f1(Sh[0]+tx*u+fx*v)+','+f1(Sh[1]+ty*u+fy*v)).join(' '),fx,fy}}
+function makeFig2(svg,ex,load){
+  const G=GOALS[S.goal],seq=buildSeq(ex,G,svg.dataset.cue==='short'),tot=seq.reduce((a,q)=>a+q[2],0);
+  const A=ex.a,B=Object.assign({},ex.a,ex.b),P=ex.props||{},PO={a:A,b:B};
+  if(ex.c)PO.c=Object.assign({},ex.a,ex.c);if(ex.d)PO.d=Object.assign({},ex.a,ex.d);
+  svg.setAttribute('viewBox','0 -8 160 148');svg.setAttribute('role','img');svg.setAttribute('aria-label',ex.name+' 동작 그림');
+  const EQS='fill:var(--sub);opacity:.5';
+  /* 바닥·도구 */
+  if(P.floor){if(P.mat&&S.eq.mat)mk('rect',{x:12,y:124,width:136,height:5,rx:2.5,style:'fill:var(--mus);opacity:.22'},svg);mk('line',{x1:8,y1:125.5,x2:152,y2:125.5,style:'stroke:var(--sub);stroke-width:1.2;opacity:.6'},svg)}
+  const shadow=P.floor?mk('ellipse',{cy:126.5,ry:2.6,style:'fill:var(--ink);opacity:.14'},svg):null;
+  if(P.bench){const[x1,x2,y]=P.bench;mk('rect',{x:x1,y:y-1,width:x2-x1,height:7,rx:3.5,style:EQS},svg);mk('rect',{x:x1+4,y:y+6,width:3,height:125-y-6,rx:1,style:EQS},svg);mk('rect',{x:x2-7,y:y+6,width:3,height:125-y-6,rx:1,style:EQS},svg)}
+  if(P.bar){mk('line',{x1:40,y1:P.bar,x2:120,y2:P.bar,style:'stroke:var(--sub);stroke-width:4;stroke-linecap:round'},svg);[40,120].forEach(x=>mk('line',{x1:x,y1:P.bar-6,x2:x,y2:P.bar,style:'stroke:var(--sub);stroke-width:3;opacity:.6'},svg))}
+  if(P.dip){const y=P.dip;mk('line',{x1:44,y1:y,x2:116,y2:y,style:'stroke:var(--sub);stroke-width:4;stroke-linecap:round'},svg);[48,112].forEach(x=>mk('line',{x1:x,y1:y,x2:x,y2:125,style:'stroke:var(--sub);stroke-width:3;opacity:.6'},svg))}
+  if(P.incline){mk('line',{x1:38,y1:66,x2:76,y2:107,style:'stroke:var(--sub);stroke-width:7;stroke-linecap:round;opacity:.5'},svg);mk('line',{x1:76,y1:107,x2:114,y2:107,style:'stroke:var(--sub);stroke-width:7;stroke-linecap:round;opacity:.5'},svg);mk('line',{x1:95,y1:107,x2:95,y2:125,style:'stroke:var(--sub);stroke-width:3;opacity:.5'},svg)}
+  if(P.box){const[x1,x2,y]=P.box;mk('rect',{x:x1,y:y,width:x2-x1,height:125-y,rx:3,style:'fill:var(--sub);opacity:.28'},svg)}
+  /* 끝 자세 잔상: 움직임이 어디까지 가는지 */
+  const ghostOf=ex.mode==='time'?null:'b';
+  if(ghostOf){const p=PO[ghostOf],g=mk('g',{style:'fill:var(--ink);opacity:.1'},svg);mk('path',{d:bodyD(p,ex,true)+bodyD(p,ex)+footD(p,ex)},g);mk('polygon',{points:torsoPts(p,ex).pts},g);mk('circle',{cx:p.he[0],cy:p.he[1],r:7.5},g)}
+  const o={};
+  if(P.anchor){o.strap=mk('line',{style:'stroke:var(--acc);stroke-width:2;opacity:.85'},svg);mk('circle',{cx:P.anchor[0],cy:P.anchor[1],r:2.5,style:'fill:var(--sub)'},svg)}
+  o.far=mk('path',{style:'fill:var(--ink);opacity:.42'},svg);
+  o.farHand=A.el2?mk('circle',{r:2.4,style:'fill:var(--ink);opacity:.42'},svg):null;
+  o.leg=mk('path',{style:'fill:var(--ink)'},svg);
+  o.neck=mk('path',{style:'fill:var(--ink)'},svg);
+  o.tor=mk('polygon',{style:'fill:var(--ink);stroke:var(--ink);stroke-width:2.5;stroke-linejoin:round'},svg);
+  o.mus=(ex.mus||[]).map(m=>[m,mk('ellipse',{style:'fill:var(--mus);opacity:.0'},svg),mk('ellipse',{style:'fill:var(--mus);stroke:var(--card);stroke-width:.8'},svg)]);
+  o.arm=mk('path',{style:'fill:var(--ink)'},svg);
+  o.hand=mk('circle',{r:2.6,style:'fill:var(--ink)'},svg);
+  o.head=mk('circle',{r:7.5,style:'fill:var(--ink)'},svg);
+  o.eye=mk('circle',{r:1.5,style:'fill:var(--card)'},svg);
+  if(load&&ex.hold){const g=mk('g',{},svg);o.prop=g;
+    if(load==='kb'){mk('path',{d:'M-3.6 1.5 V-1.5 A3.6 3.6 0 0 1 3.6 -1.5 V1.5',style:'fill:none;stroke:var(--ink);stroke-width:2.2'},g);mk('circle',{cx:0,cy:8.5,r:6.8,style:'fill:var(--ink)'},g);mk('ellipse',{cx:-2.2,cy:6.4,rx:1.6,ry:1,style:'fill:var(--card);opacity:.35'},g)}
+    else{mk('rect',{x:-7,y:-1.2,width:14,height:2.4,rx:1,style:'fill:var(--ink)'},g);[-1,1].forEach(s=>{mk('rect',{x:s>0?4.6:-9.6,y:-5,width:5,height:10,rx:1.6,style:'fill:var(--ink)'},g);mk('rect',{x:s>0?5.4:-8.8,y:-3.8,width:1.2,height:7.6,rx:.6,style:'fill:var(--card);opacity:.3'},g)})}}
+  const lab=svg.dataset.lab?document.getElementById(svg.dataset.lab):null,bar=svg.dataset.bar?document.getElementById(svg.dataset.bar):null;let last='',lastI=-1,inten=.6;
+  const tick=svg.dataset.tick==='1';
+  function draw(t){
+    let r=t%tot,i=0;while(i<seq.length-1&&r>seq[i][2]){r-=seq[i][2];i++}
+    const q=seq[i],f=Math.min(1,r/q[2]);let k=(1-Math.cos(Math.PI*f))/2;if(reduce)k=f<.5?0:1;
+    if(i!==lastI){if(tick&&lastI!==-1&&q[4])cue(q[4],'tempo');lastI=i}
+    const p={},P0=PO[q[0]],P1=PO[q[1]];
+    for(const j in A)p[j]=[P0[j][0]+(P1[j][0]-P0[j][0])*k,P0[j][1]+(P1[j][1]-P0[j][1])*k];
+    if(o.strap){o.strap.setAttribute('x1',p.ha[0]);o.strap.setAttribute('y1',p.ha[1]);o.strap.setAttribute('x2',P.anchor[0]);o.strap.setAttribute('y2',P.anchor[1])}
+    o.far.setAttribute('d',bodyD(p,ex,true));if(o.farHand){o.farHand.setAttribute('cx',f1(p.ha2[0]));o.farHand.setAttribute('cy',f1(p.ha2[1]))}
+    const legs=LIMB.leg.map(([s,e,w1,w2])=>capP(p[s],p[e],w1,w2)).join('')+footD(p,ex);o.leg.setAttribute('d',legs);
+    o.arm.setAttribute('d',LIMB.arm.map(([s,e,w1,w2])=>capP(p[s],p[e],w1,w2)).join(''));o.hand.setAttribute('cx',f1(p.ha[0]));o.hand.setAttribute('cy',f1(p.ha[1]));
+    const T=torsoPts(p,ex);o.tor.setAttribute('points',T.pts);
+    o.neck.setAttribute('d',capP(p.sh,p.he,4.6,4.6));
+    /* 근육: 올리기(힘쓰는 구간)에 진하고 크게, 내리기는 중간, 쉬는 구간은 옅게 */
+    const want=ex.mode==='time'?.9:q[4]==='high'?1:q[4]==='low'?.72:(q[0]!=='a'||q[1]!=='a')?.85:.45;inten+=(want-inten)*.12;
+    o.mus.forEach(([m,H,E])=>{const a=p[m[0]],b=p[m[1]],dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy)||1,nx=-dy/d*ex.fr,ny=dx/d*ex.fr,sc=.78+.22*inten;
+      const cx=a[0]+dx*m[2]+nx*m[5]*m[6],cy=a[1]+dy*m[2]+ny*m[5]*m[6],rot='rotate('+f1(Math.atan2(dy,dx)*180/Math.PI)+' '+f1(cx)+' '+f1(cy)+')';
+      for(const[El,s2]of[[H,1.55],[E,1]]){El.setAttribute('cx',f1(cx));El.setAttribute('cy',f1(cy));El.setAttribute('rx',f1(m[3]*sc*s2));El.setAttribute('ry',f1(m[4]*sc*s2));El.setAttribute('transform',rot)}
+      H.style.opacity=f1(Math.max(0,inten-.55)*.6);E.style.opacity=(.55+.45*inten).toFixed(2)});
+    o.head.setAttribute('cx',p.he[0]);o.head.setAttribute('cy',p.he[1]);
+    o.eye.setAttribute('cx',f1(p.he[0]+T.fx*3.6));o.eye.setAttribute('cy',f1(p.he[1]+T.fy*3.6-1.5));
+    if(shadow){const xs=[p.fo[0],p.hi[0],p.ha[0],p.he[0]],lo=Math.min(...xs),hi=Math.max(...xs),lift=Math.max(0,118-Math.max(p.fo[1],p.ha[1]));
+      shadow.setAttribute('cx',f1((lo+hi)/2));shadow.setAttribute('rx',f1(Math.max(10,(hi-lo)/2+6)));shadow.style.opacity=f1(Math.max(.05,.14-lift*.004))}
+    if(o.prop){const h=p.ha,Sh=p.sh;let tr;
+      if(ex.hold==='arm'){const dx=h[0]-Sh[0],dy=h[1]-Sh[1],d=Math.hypot(dx,dy)||1;tr=`translate(${f1(h[0]+dx/d*3)} ${f1(h[1]+dy/d*3)}) rotate(${f1(Math.atan2(dy,dx)*180/Math.PI-90)})`}
+      else if(ex.hold==='chest')tr=load==='kb'?`translate(${f1(h[0]+3)} ${f1(h[1]+1)})`:`translate(${f1(h[0]+3)} ${f1(h[1]+5)}) rotate(90)`;
+      else tr=load==='kb'?(ex.id==='ohp'?`translate(${f1(h[0]-7)} ${f1(h[1]-1)})`:`translate(${f1(h[0])} ${f1(h[1]+2)})`):`translate(${f1(h[0])} ${f1(h[1])})`;
+      o.prop.setAttribute('transform',tr)}
+    if(lab&&q[3]!=null&&last!==q[3]){lab.textContent=q[3];last=q[3]}
+    if(bar){const on=q[2]>=2&&ex.mode!=='time';bar.style.width=on?(f*100).toFixed(1)+'%':'0%'}
+  }
+  draw(0);return{draw,svg,t0:Number(svg.dataset.t0)||0};
+}
 /* t0가 있는 그림(운동 중 큰 그림)은 세트 시작 시각부터 동작 처음으로 맞춰 재생 */
 function loop(){FIGS=FIGS.filter(f=>{if(f.svg.isConnected)return true;if(IO)IO.unobserve(f.svg);return false});
   const now=Date.now();FIGS.forEach(f=>{if(f.vis!==false)f.draw(Math.max(0,now-f.t0)/1000)});requestAnimationFrame(loop)}
 const IO=window.IntersectionObserver?new IntersectionObserver(es=>es.forEach(e=>{const f=FIGS.find(x=>x.svg===e.target);if(f)f.vis=e.isIntersecting}),{rootMargin:'120px'}):null;
 requestAnimationFrame(loop);
-function mountFigs(){document.querySelectorAll('svg[data-ex]').forEach(svg=>{if(svg.dataset.m)return;svg.dataset.m=1;const ex=EX[svg.dataset.ex]||WUX[svg.dataset.ex];if(ex){FIGS.push(makeFig(svg,ex,svg.dataset.load||null));if(IO)IO.observe(svg)}})}
+function mountFigs(){document.querySelectorAll('svg[data-ex]').forEach(svg=>{if(svg.dataset.m)return;svg.dataset.m=1;const ex=EX[svg.dataset.ex]||WUX[svg.dataset.ex];if(ex){FIGS.push((svg.dataset.style==='2'?makeFig2:makeFig)(svg,ex,svg.dataset.load||null));if(IO)IO.observe(svg)}})}
 
 /* ---------- 유틸 ---------- */
 const $=s=>document.querySelector(s);
@@ -828,6 +908,7 @@ let lastKey='';
 function render(){
   if(state.sess)store.set(K.X,state.sess);else store.del(K.X);
   const v=state.view,app=$('#app');
+  if(location.hash==='#figcompare'){app.innerHTML=`<header class="top"><h1>그림 비교 시안</h1></header><div class="cmp"><b>지금</b><b>새 그림</b>${[['pushup',''],['goblet','kb'],['curl','db'],['pullup',''],['rdl','db'],['plank','']].filter(([id])=>EX[id]).map(([id,l])=>`<div class="cmpn">${esc(EX[id].name)}</div><div class="bigfig"><svg data-ex="${id}" data-load="${l}"></svg></div><div class="bigfig"><svg data-ex="${id}" data-load="${l}" data-style="2"></svg></div>`).join('')}</div>`;$('#tabs').style.display='none';mountFigs();window.figDraw=t=>FIGS.forEach(f=>f.draw(t));return}
   app.innerHTML=v==='home'?vHome():v==='plan'?vPlan():v==='session'?vSession():v==='done'?vDone():v==='history'?vHistory():v==='histd'?vHistD():v==='learn'?vLearn():v==='learnd'?vLearnD():vSettings();
   app.classList.toggle('insess',v==='session');app.classList.toggle('wide',v==='session'||v==='learnd');
   const tabs=$('#tabs');tabs.style.display=v==='session'?'none':'flex';
